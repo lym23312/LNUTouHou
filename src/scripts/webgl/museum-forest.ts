@@ -23,9 +23,10 @@ function nearPath(x:number,z:number) {
 
 function ground(x:number,z:number) {
   const drop=max(0,-z+main.north-1.4);
-  const outcrop=.68+.24*cos(x*.61)+.13*sin(z*2.3-x);
+  const outside=max(0,-27-x,x-14,-z-31);
+  const outcrop=.79+.105*cos(x*.41)+.059*sin(z*.65-x*.27);
   const pool=x<terrace.east+.65 && x>terrace.west-.65 && z>terrace.north-.52;
-  return (pool ? -2.32 : -.53)+.11*sin(x+z)*cos(x*2.3)-.26*drop**1.34*outcrop;
+  return (pool ? -2.32 : -.53)+.11*sin(x+z)*cos(x*2.3)-.26*drop**1.34*outcrop-1.13*outside**1.22;
 }
 
 class Grove {
@@ -101,6 +102,7 @@ function finish(world:World, surface:'crown'|'bark'|'fall'='crown') {
         vec3 direct=paint*(.57+.49*sunPatch+.21*sway*gust)+glow;
         vec3 haze=mix(vec3(.28,.45,.62),vec3(.91,.68,.39),pow(lit,6.));
         pigment=mix(direct,haze,min(.5,.009+air*.63));
+        pigment=mix(pigment,mix(haze,vec3(.68,.74,.81),.46),smoothstep(2.8,14.,-p.y));
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
     fragmentShader:`
@@ -308,6 +310,14 @@ function cedars(group:T.Group,random:Rng,banks:T.Vector3[]) {
   const material=new T.MeshBasicMaterial({
     map:cedarMap(random), alphaTest:.34, side:T.DoubleSide,
   });
+  material.onBeforeCompile=shader=>{
+    shader.vertexShader='varying float valley;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+      valley=smoothstep(1.8,13.,-(instanceMatrix*vec4(position,1.)).y);
+      #include <project_vertex>`);
+    shader.fragmentShader='varying float valley;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      outgoingLight=mix(outgoingLight,vec3(.43,.56,.69),valley*.94);
+      #include <opaque_fragment>`);
+  };
   const count=960+banks.length*2;
   const cedars=new T.InstancedMesh(new T.PlaneGeometry(),material,count*2);
   const tmp=new T.Object3D();
@@ -337,8 +347,14 @@ function cedars(group:T.Group,random:Rng,banks:T.Vector3[]) {
   group.add(cedars);
 }
 
-function escarpment(group:T.Group,banks:T.Vector3[],random:Rng) {
-  const stone=new T.IcosahedronGeometry(1,1);
+function escarpment(group:T.Group,banks:T.Vector3[],shore:T.Vector3[],random:Rng) {
+  const stone=new T.DodecahedronGeometry(1,0);
+  const points=stone.attributes.position;
+  for(let i=0;i<points.count;i++){
+    const x=points.getX(i),y=points.getY(i),z=points.getZ(i);
+    points.setXYZ(i,x+.16*y,min(y,.57)+.095*sin(x*5+z*3),z-.08*x);
+  }
+  stone.computeVertexNormals();
   const granite=new T.ShaderMaterial({
     vertexColors:true,
     vertexShader:`
@@ -356,45 +372,55 @@ function escarpment(group:T.Group,banks:T.Vector3[],random:Rng) {
         return fract((p.x+p.y)*p.z);
       }
       void main(){
-        vec2 p=vec2((cliff.x-.42*cliff.z),cliff.y);
-        float fleck=grit(floor(p*vec2(17.,31.)));
-        float seam=sin(23.*p.y+sin(5.*p.x)+3.*sin(p.x*1.62)+fleck*.56);
-        vec3 rock=tint*(.61+.43*fleck+.18*seam);
-        vec3 haze=vec3(.13,.18,.22);
-        gl_FragColor=vec4(mix(rock,haze,.31),1.);
+        vec2 p=vec2(cliff.x-.72*cliff.z,cliff.y);
+        float scale=sin(2.9*p.x+sin(p.y*4.4))+.36*cos(p.x*7.8-p.y*3.);
+        float seam=sin(16.*p.y+2.2*p.x+scale);
+        float fleck=(grit(floor(p*69.))-.5)*(1.-smoothstep(.012,.065,length(fwidth(p))));
+        vec3 rock=tint*(.86+.14*seam+.10*scale+.22*fleck);
+        rock=mix(rock,vec3(.07,.125,.046),.56*smoothstep(.4,1.18,scale+.35*seam));
+        float air=min(.42,.05+.008*length(cliff-cameraPosition));
+        gl_FragColor=vec4(mix(rock,vec3(.21,.282,.324),air),1.);
         #include <colorspace_fragment>
       }`,
   });
-  const mesh=new T.InstancedMesh(stone,granite,banks.length*2);
+  const mesh=new T.InstancedMesh(stone,granite,banks.length*4+shore.length);
   const normals=stone.getAttribute('normal'), shades:number[]=[];
   for(let i=0;i<normals.count;i++){
     const v=normals.getY(i),side=normals.getX(i);
-    const shade=.65+.35*side+.26*v;
-    shades.push(shade,shade+.19*max(0,v),shade-.10*max(0,v));
+    const shade=.65+.16*side+.44*v;
+    shades.push(shade,shade+.18*max(0,v),shade-.17*max(0,v));
   }
   stone.setAttribute('color',new T.Float32BufferAttribute(shades,3));
   const node=new T.Object3D();
   let visible=0;
   banks.forEach(edge=>{
-    for(let k=0;k<2;k++){
+    for(let k=0;k<4;k++){
       const radius=Math.hypot(edge.x,edge.z);
-      const offset=.24+k*1.32+random()*.52;
-      const height=1.1+random()*2.21;
+      const offset=-.18+k*.22+random()*.37;
+      const height=.59+random()*.99;
       node.position.copy(edge).multiplyScalar(1-offset/radius);
       if(nearPath(node.position.x,node.position.z))continue;
-      node.position.y=edge.y-height*.87-k*3.2-.36*random();
-      node.rotation.set(.08+random()*.25,random()*.66,.07-random()*.34);
-      node.scale.set(.18+random()*.32,height,.22+random()*.44);
+      node.position.y=edge.y-height*.65-k*1.42-.49*random();
+      node.rotation.set(.015+random()*.22,.34+random()*.57,.13-random()*.38);
+      node.scale.set(.73+random()*.63,height,.42+random()*.5);
       node.updateMatrix();
       mesh.setMatrixAt(visible,node.matrix);
       mesh.setColorAt(visible++,colour(0x243a3e).lerp(colour(0x747d74),random()*.78));
     }
   });
+  for(const p of shore){
+    node.position.copy(p);
+    node.rotation.set(random()*.39,random()*tau,random()*.24);
+    node.scale.set(.37+random()*.45,.42+random()*.6,.46+random()*.51);
+    node.updateMatrix();
+    mesh.setMatrixAt(visible,node.matrix);
+    mesh.setColorAt(visible++,colour(0x222e31).lerp(colour(0x63735c),random()*.72));
+  }
   mesh.count=visible;
   group.add(mesh);
 }
 
-export function plantForest(group:T.Group, world:World, random:Rng,banks:T.Vector3[]) {
+export function plantForest(group:T.Group, world:World, random:Rng,banks:T.Vector3[],shore:T.Vector3[]) {
   const shader=finish(world), bark=finish(world,'bark'), cover=new Grove();
   understory(cover,random);
   group.add(new T.Mesh(cover.geometry(),shader));
@@ -475,6 +501,6 @@ export function plantForest(group:T.Group, world:World, random:Rng,banks:T.Vecto
   }
   fallingLeaves(group,world,random);
   cedars(group,random,banks);
-  escarpment(group,banks,random);
+  escarpment(group,banks,shore,random);
 }
 

@@ -252,11 +252,29 @@ export function floorMirror({wood,bounce}:LightAssets) {
   const target=floor.getRenderTarget();
   target.texture.generateMipmaps=true;
   target.texture.minFilter=T.LinearMipmapLinearFilter;
+  const sections=[main,study,bath].map(r=>new T.Box3(
+    new T.Vector3(r.west,0,r.north),new T.Vector3(r.east,0,r.south)));
+  const frustum=new T.Frustum();
+  const projection=new T.Matrix4(), reflected=new T.Matrix4();
+  const reflect=floor.onBeforeRender;
+  let updated=-Infinity;
+  floor.onBeforeRender=function(renderer,scene,camera,...args) {
+    projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(projection);
+    if (!sections.some(b=>frustum.intersectsBox(b))) return;
+    const now=performance.now();
+    if (!floor.forceUpdate && projection.equals(reflected) && now-updated<120) return;
+    reflect.call(this,renderer,scene,camera,...args);
+    reflected.copy(projection);
+    updated=now;
+  };
   return floor;
 }
 
+export const landscapeFar=620;
+
 export function eveningSky(panorama:T.Texture) {
-  return new T.Mesh(new T.SphereGeometry(114,48,24),new T.ShaderMaterial({
+  return new T.Mesh(new T.SphereGeometry(550,48,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
     uniforms:{ panorama:{value:panorama},sun:{value:museumSun} },
     vertexShader: `

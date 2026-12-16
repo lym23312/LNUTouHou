@@ -191,8 +191,8 @@ export function buildDesk(scene:T.Scene,signal:AbortSignal,cover:HTMLImageElemen
   body.box(wood,0,.749,0,2.85,.077,1.30,.015);
   body.push(new T.PlaneGeometry(2.824,1.275),top,0,surface,0,-PI/2);
   body.box(trim,0,.695,0,2.774,.051,1.237,.011);
-  body.box(brass,0,.717,0,2.815,.007,1.258);
-  body.box(wood,0,.448,-.539,2.58,.495,.057,.009);
+  body.box(brass,0,.719,0,2.815,.007,1.258);
+  body.box(wood,0,.448,-.532,2.58,.495,.057,.009);
   function drawer(x:number,y:number,z:number,w:number,h:number) {
     body.box(wood,x,y,z,w,h,.046,.006);
     body.box(trim,x,y,z+.026,w-.049,h-.035,.012,.004);
@@ -301,10 +301,10 @@ export function buildDesk(scene:T.Scene,signal:AbortSignal,cover:HTMLImageElemen
     const b=parts(x,surface+elevation,z,yaw);
     b.box(paper,.004,h*.5,0,w-.019,h-.013,d-.016,.003);
     for(const level of [.004,h-.004])b.box(cloth,0,level,0,w,.008,d,.003);
-    b.box(cloth,-w/2+.004,h/2,0,.013,h,d,.005);
+    b.box(cloth,-w/2+.004,h/2,0,.013,h-.006,d-.004,.005);
     for(const edge of [-1,1]){
       b.box(brass,-w/2-.003,h/2,(d*.5-.043)*edge,.005,h-.001,.011,.002);
-      b.box(brass,0,h,.43*d*edge,w*.8,.0009,.002);
+      b.box(brass,0,h,.43*d*edge,w*.8-.002,.0009,.002);
       b.box(brass,.4*w*edge,h,0,.002,.0009,d*.86);
     }
     b.box(silk,w*.15,h*.55,d*.5+.012,.018,.002,.052);
@@ -437,7 +437,7 @@ export function buildDesk(scene:T.Scene,signal:AbortSignal,cover:HTMLImageElemen
   const cloth=solid(0xc8c4b8,.86,0);
   const cut=solid(0x9b8970,.97,0);
   for(const y of [.002,h-.002]) volume.box(cloth,0,y,0,w,.004,d,.0016);
-  volume.box(cloth,-w*.5+.004,h*.5,0,.012,h,d,.005);
+  volume.box(cloth,-w*.5+.004,h*.5,0,.012,h-.002,d-.003,.005);
   volume.box(cut,.004,h*.5,0,w-.02,h-.008,d-.012,.001);
   for(let i=0;i<11;i++){
     const y=.004+(i+.5)*(h-.008)/11;

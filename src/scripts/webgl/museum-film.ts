@@ -47,7 +47,8 @@ const ambient = depth + `
       float dist=max(.001,length(d));
       sum+=max(0.,dot(d,n)/dist-.08)*(1.-smoothstep(.025,.44,dist));
     }
-    gl_FragColor=vec4(max(.35,1.-sum*.26),z,0.,1.);
+    float contact=1.-smoothstep(22.,34.,z);
+    gl_FragColor=vec4(1.-min(.65,sum*.26)*contact,z,0.,1.);
   }
 `;
 
@@ -144,7 +145,6 @@ const filmVertex = `
 const finish = depth + `
   uniform sampler2D sceneColor, occlusion, rays, blur0, blur1, blur2, blur3, blur4;
   uniform vec3 solar;
-  uniform float clock;
   varying float visibility;
   float filterDepth(sampler2D map, float z) {
     vec2 size=vec2(textureSize(map,0)), at=st*size-.5;
@@ -190,7 +190,7 @@ const finish = depth + `
     tone+=vec3(.003,.006,.012)*(1.-smoothstep(.04,.31,luminance))*scene.a;
     gl_FragColor=vec4(tone,1.);
     #include <colorspace_fragment>
-    gl_FragColor.rgb+=(dither(gl_FragCoord.xy+floor(clock*9.))-.5)*(.019-luminance*.009);
+    gl_FragColor.rgb+=(dither(gl_FragCoord.xy)-.5)*(.019-luminance*.009);
   }
 `;
 
@@ -224,7 +224,7 @@ export function cameraFilm(renderer:T.WebGLRenderer, scene:T.Scene, camera:T.Per
   const smooth=pass(soften,{beams:{value:beams.texture}});
   const downsample=pass(blur,{source:{value:null},texel:{value:new T.Vector2()},brightPass:{value:false}});
   const film=pass(finish,{
-    ...shared,solar:{value:solar},clock:{value:0},
+    ...shared,solar:{value:solar},
     sceneColor:{value:frame.texture},occlusion:{value:contacts.texture},rays:{value:volume.texture},
     ...Object.fromEntries(levels.map((level,i)=>['blur'+i,{value:level.texture}])),
   });
@@ -244,7 +244,7 @@ export function cameraFilm(renderer:T.WebGLRenderer, scene:T.Scene, camera:T.Per
       beams.setSize(volume.width,volume.height);
       levels.forEach((t,i)=>t.setSize(Math.max(1,width>>(i+1)),Math.max(1,height>>(i+1))));
     },
-    render(time:number){
+    render(){
       renderer.setRenderTarget(frame);
       renderer.render(scene,camera);
       draw(ao,contacts);
@@ -262,7 +262,6 @@ export function cameraFilm(renderer:T.WebGLRenderer, scene:T.Scene, camera:T.Per
       const front=-solar.z;
       solar.applyMatrix4(camera.projectionMatrix).multiplyScalar(.5).addScalar(.5);
       solar.z=front;
-      film.uniforms.clock.value=time;
       draw(film,null);
     },
     dispose(){

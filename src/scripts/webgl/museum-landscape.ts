@@ -1,9 +1,13 @@
 import * as T from 'three';
 import { plantForest } from './museum-forest';
-import { bridgePoint, fallAngle } from './museum-trail';
+import { bridgeLocal, bridgePoint, fallAngle } from './museum-trail';
 
-const {sin,cos,abs,max,min,exp,PI}=Math;
+const {sin,cos,abs,max,exp,PI}=Math;
 const tau=2*PI;
+const fallRadius=43.2;
+const poolLevel=-3.49;
+const impactRadius=fallRadius-6.6*Math.sqrt((5.465-poolLevel)/20);
+const impact=bridgeLocal(sin(fallAngle)*impactRadius,-cos(fallAngle)*impactRadius);
 
 type Sky = { sun:{value:T.Vector3}; time:{value:number} };
 const noiseGLSL=`
@@ -28,89 +32,220 @@ const vertex=`
     gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
   }`;
 
-function strata(group:T.Group,sky:Sky) {
-  const banks:T.Vector3[]=[];
-  const offsets=[.82,1.51,-1.36,4.72];
-  const coords:number[]=[],uv:number[]=[],indices:number[]=[];
-  const n=1200;
-  for(const [layer,radius] of [38,53,72,96].entries()){
-    const phase=offsets[layer];
-    for(let j=0;j<=n;j++){
-      const theta=tau*j/n-PI;
-      let relief=0;
-      for(let k=0;k<9;k++){
-        const freq=[4,7,16,29,49,91,201,513,973][k];
-        relief+=sin(theta*freq+phase*(k+1)+.46*cos(theta*7+k))*.625**k;
-      }
-      const sun=sky.sun.value;
-      const light=max(0,sin(theta)*sun.x-cos(theta)*sun.z)/Math.hypot(sun.x,sun.z);
-      let h=([2.98,6.7,12.1,20.6][layer]+relief*[1.6,2.6,3.4,5.4][layer])*(1-.46*light**16);
-      let r=radius;
-      if(!layer){
-        const along=(theta-fallAngle)*radius;
-        const ledge=1-T.MathUtils.smoothstep(abs(along),3.2,10.5);
-        const cut=T.MathUtils.smoothstep(abs(along),.71,1.82);
-        const fault=.44*cos(3*along)+.32*sin(7*along)+.14*sin(18*along);
-        const bank=1.42+.72*cos(along*.67)+fault-.165*along;
-        h=h*(1-ledge)+(5.46+cut*bank)*ledge;
-        r+=ledge*cut*(fault*.85-.47);
-        const spur=exp(-((abs(along+.95)-6.4)**2)*.32);
-        r-=spur*1.95;
-        h=h*(1-spur)+(1.4+.56*sin(3*along))*spur;
-        if(abs(along)>2.15 && abs(along)<16)banks.push(new T.Vector3(sin(theta)*r,h,-cos(theta)*r));
-      } else if (layer===1) {
-        const pass=theta-fallAngle;
-        h+=exp(-pass*pass*19.)*(1.28+1.65*sin(pass*16.));
-      }
-      const first=coords.length/3;
-      for(let row=0;row<=3;row++) {
-        const k=first+row;
-        const d=(1-row/3);
-        const depth=r-d*(6+2.8*sin(theta*16+phase)+1.3*cos(theta*37));
-        coords.push(sin(theta)*depth,h-d*(h+23),-cos(theta)*depth);
-        uv.push(layer,row/3);
-        if (j && row) indices.push(k-5,k-1,k,k-5,k,k-4);
+const terrainVertex=`
+  varying vec3 world, slope;
+  varying vec2 band;
+  void main(){
+    world=position;
+    band=uv;
+    slope=-normal;
+    gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+  }`;
+
+function cloudField() {
+  const n=64;
+  const field=new Uint8Array(n**3);
+  let seed=371;
+  for(const size of [4,8,16,32]){
+    const lattice=Float32Array.from({length:size**3},()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296));
+    const stride=n/size;
+    const offsets=Array.from({length:n},(_,i)=>{
+      const a=Math.floor(i/stride),t=i/stride-a;
+      return [a,(a+1)%size,t*t*(3-2*t)];
+    });
+    const mix=T.MathUtils.lerp;
+    const gain=255*(32/size)/15;
+    let index=0;
+    for(const [z0,z1,w] of offsets)for(const [y0,y1,v] of offsets){
+      const a=(z0*size+y0)*size,b=(z0*size+y1)*size;
+      const c=(z1*size+y0)*size,d=(z1*size+y1)*size;
+      for(let x=0;x<n;x++){
+        const [i,j,u]=offsets[x];
+        const lo=mix(mix(lattice[a+i],lattice[a+j],u),mix(lattice[b+i],lattice[b+j],u),v);
+        const hi=mix(mix(lattice[c+i],lattice[c+j],u),mix(lattice[d+i],lattice[d+j],u),v);
+        field[index++]+=Math.round(gain*mix(lo,hi,w));
       }
     }
   }
-  const geometry=new T.BufferGeometry();
-  geometry.setAttribute('position',new T.Float32BufferAttribute(coords,3));
-  geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  geometry.setIndex(indices);
-  const material=new T.ShaderMaterial({
-    side:T.DoubleSide, uniforms:sky, vertexShader:vertex,
+  const texture=new T.Data3DTexture(field,n,n,n);
+  texture.format=T.RedFormat;
+  texture.minFilter=texture.magFilter=T.LinearFilter;
+  texture.wrapS=texture.wrapT=texture.wrapR=T.RepeatWrapping;
+  texture.needsUpdate=true;
+  return texture;
+}
+
+function highlands(group:T.Group,sky:Sky) {
+  const xyz:number[]=[],uv:number[]=[],faces:number[]=[];
+  const steps=1024,rows=4;
+  const ridges=[
+    {radius:92,level:-7.4,amplitude:6.6,phase:.72},
+    {radius:161,level:.5,amplitude:12,phase:2.83},
+    {radius:264,level:14,amplitude:20,phase:4.75},
+    {radius:407,level:38,amplitude:31,phase:1.91},
+  ];
+  for(const [layer,{radius,level,amplitude,phase}] of ridges.entries()){
+    for(let i=0;i<=steps;i++){
+      const a=tau*(i%steps)/steps;
+      const azimuth=a+.046*sin(6*a+phase)+.031*cos(9*a-phase);
+      const rolling=.47*sin(5*azimuth+phase*2)+.39*cos(7*a+phase)+.34*sin(11*a-phase*3);
+      const hollow=.61*cos(3*a+phase)+.33*sin(14*a-2*phase);
+      let detail=0;
+      for(let k=0;k<6;k++){
+        detail+=.177*.655**k*sin([18,31,63,119,233,411][k]*a+phase*(k+3)+1.95*sin(9*a+phase));
+      }
+      const ridge=level+amplitude*(rolling+.4*hollow+detail);
+      const h=layer===3 ? max(ridge,22+5*rolling+7*detail) : ridge;
+      const r=radius*(1+.085*sin(a*4-phase)+.061*cos(9*a+phase)+.048*hollow);
+      for(let j=0;j<=rows;j++) {
+        const u=j/rows;
+        const gully=.53*sin(a*13+phase-u*2.8)+.32*cos(a*24+2.4*u-phase)+.15*sin(a*67+u*4.2);
+        const shoulder=r-radius*(.245+.057*gully)*u;
+        const y=h-(h+22+radius*.2)*u+Math.sin(u*PI)*amplitude*(.37*gully+.15*hollow);
+        const v=xyz.length/3;
+        xyz.push(-10+sin(a)*shoulder,y,-12-cos(a)*shoulder);
+        uv.push(layer,u);
+        if(i&&j)faces.push(v-rows-2,v-1,v,v-rows-2,v,v-rows-1);
+      }
+    }
+  }
+  const floor=xyz.length/3;
+  xyz.push(-10,-42,-12);
+  uv.push(0,1);
+  for(let i=rows;i<steps*(rows+1);i+=rows+1)faces.push(i,floor,i+rows+1);
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setIndex(faces);
+  geo.computeVertexNormals();
+  const field=cloudField();
+  const mat=new T.ShaderMaterial({
+    side:T.DoubleSide,uniforms:{...sky,field:{value:field}},
+    vertexShader:terrainVertex,
     fragmentShader:noiseGLSL+`
-      varying vec3 world;
+      varying vec3 world, slope;
       varying vec2 band;
       uniform vec3 sun;
+      uniform float time;
+      uniform highp sampler3D field;
+      vec3 vapour(vec3 v,float end,vec3 land,float glow){
+        if(v.y>.105)return land;
+        vec3 shade=mix(vec3(.061,.117,.178),vec3(.16,.153,.158),glow);
+        vec3 lit=mix(vec3(.89,.985,1.08),vec3(1.22,.92,.69),glow);
+        vec3 wind=vec3(.405,.011,-.17)*time;
+        float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+        float remaining=1.,light=0.,t=5.;
+        for(int i=0;i<32;i++){
+          float stepSize=min(1.17+t*.111,end-t);
+          vec3 p=cameraPosition+v*(t+stepSize*(.455+.09*jitter));
+          t+=stepSize;
+          float radius=length(p.xz+vec2(10.,12.));
+          float farBank=smoothstep(48.,238.,radius);
+          float level=-13.8+clamp((radius-48.)*.087,-2.8,23.);
+          float above=(p.y-level)/(6.3+farBank*5.);
+          if(above<2.15){
+            vec3 uv=(p-wind)*vec3(.0084,.018,.0084);
+            float billow=textureLod(field,uv,0.).r;
+            float curl=textureLod(field,uv.zxy*3.17+time*vec3(.0008,-.0019,.0006),0.).r;
+            float stream=textureLod(field,(p-wind*1.38)*vec3(.0048,.038,.0067),0.).r;
+            float bank=(stream-.5)+(billow-.5)*5.6+(curl-.5)*2.15;
+            float density=smoothstep(-.58,.79,bank-above)*(1.-smoothstep(.68,2.15,above));
+            float mass=density*stepSize*.088/(1.+farBank*4.8);
+            float alpha=1.-exp(-mass);
+            float shadow=textureLod(field,uv+sun*.046,0.).r;
+            float scatter=.28+.21*above+2.2*(billow-shadow)+.435*(curl-.5);
+            light+=remaining*alpha*clamp(scatter,.065,1.);
+            remaining*=1.-alpha;
+          }
+          if(t>=end||remaining<.006)break;
+        }
+        vec3 clouds=shade*(1.-remaining)+(lit-shade)*light;
+        return mix(land*remaining+clouds,land,smoothstep(.044,.105,v.y));
+      }
       void main(){
-        vec3 view=normalize(world-cameraPosition);
-        float lit=max(0.,dot(view,sun));
+        vec3 ray=world-cameraPosition;
+        float distanceToEye=length(ray);
+        vec3 v=ray/distanceToEye;
+        float glow=pow(max(0.,dot(v,sun)),4.);
         float layer=band.x/3.;
-        float sweep=atan(world.x,-world.z)*length(world.xz);
-        vec2 q=vec2(sweep,world.y);
-        float face=noise(q*.21+vec2(.12*q.y,0.));
-        float fold=noise(q*vec2(.61,.22)+face*2.);
-        float trees=noise(q*vec2(2.27,1.23)+fold*1.6);
-        float needles=noise(q*vec2(8.7,4.1))-.5;
-        float side=.44*face+.36*fold+.27*trees+.18*needles;
-        float cliff=1.-smoothstep(1.55,4.7,abs(atan(world.x,-world.z)-(${fallAngle}))*38.+2.*(trees-.5));
-        vec3 green=mix(vec3(.017,.043,.047),vec3(.14,.24,.099),smoothstep(.33,.85,side));
-        float crag=noise(q*vec2(2.4,.45)+face*.7);
-        vec3 slate=vec3(.063,.087,.098)*(.42+1.5*crag);
-        float crack=fract(3.8*world.y+.92*q.x+2.1*fold);
-        slate*=.72+.43*smoothstep(.01,.14,crack);
-        vec3 surface=mix(green,slate,cliff*(1.-smoothstep(.0,.24,layer)));
-        surface=mix(surface,vec3(.059,.117,.177)*(.28+1.17*side),smoothstep(0.,.73,layer));
-        float cloud=noise(q*vec2(.087,.74)+face);
-        float valley=.29*exp(-abs(world.y+2.+cloud*2.-layer*12.)*.39);
-        vec3 mist=mix(vec3(.26,.421,.612),vec3(.91,.68,.39),.087+.75*pow(lit,6.));
-        float haze=clamp(.032+.51*layer+.12*pow(lit,5.)+valley*(.64+cloud),.0,.88);
-        gl_FragColor=vec4(mix(surface,mist,haze),1.);
+        vec3 n=normalize(slope);
+        float sunward=.5+.5*dot(n,sun);
+        vec2 p=world.xz*.21+world.y*vec2(.128,.168);
+        float fold=noise(p);
+        float needles=noise(p*3.7+fold*1.3);
+        float green=smoothstep(.21,.88,.69*fold+.31*needles);
+        vec3 base=mix(vec3(.019,.055,.069),vec3(.055,.097,.099),green);
+        base*=.72+.45*sunward*sunward;
+        base+=vec3(.064,.052,.022)*pow(sunward,5.)*green;
+        vec3 air=mix(vec3(.344,.475,.609),vec3(.97,.68,.408),glow);
+        float fade=1.-exp(-.0031*max(0.,distanceToEye-46.));
+        vec3 mountain=mix(base,air,fade);
+        mountain=mix(mountain,air,smoothstep(.0,.52,band.y)*(.27+.16*layer));
+        gl_FragColor=vec4(vapour(v,distanceToEye,mountain,glow),1.);
         #include <colorspace_fragment>
       }`,
   });
-  group.add(new T.Mesh(geometry,material));
+  mat.addEventListener('dispose',()=>field.dispose());
+  const peaks=new T.Mesh(geo,mat);
+  peaks.name='云岭';
+  peaks.renderOrder=1;
+  group.add(peaks);
+}
+
+function headwall(group:T.Group,sky:Sky) {
+  const banks:T.Vector3[]=[],xyz:number[]=[],uv:number[]=[],index:number[]=[];
+  const rows=18,count=136;
+  for(let i=0;i<=count;i++){
+    const a=(i/count-.5)*23;
+    const side=abs(a);
+    const shoulder=T.MathUtils.smoothstep(side,.83,2.8);
+    const drop=max(0,side-2.22);
+    const h=5.45+shoulder*(.89+.57*sin(a*1.37)-.217*a+.22*sin(a*3.4))-.245*drop*drop;
+    const backing=fallRadius+.08+shoulder*(.22*cos(a*1.52)+.13*sin(a*4.1)+.075*side*side);
+    for(let j=0;j<=rows;j++){
+      const t=j/rows;
+      const slip=.38*sin(2.73*a+t*3.8)+.19*cos(6.38*a-5.*t)+.1*sin(14*a+.7*j);
+      const r=backing-t*2.64+slip*(shoulder+.45*t);
+      const y=h-(h+21)*t+.24*sin(t*PI)*cos(a*2.3+j);
+      const x=sin(fallAngle)*r+cos(fallAngle)*a;
+      const z=-cos(fallAngle)*r+sin(fallAngle)*a;
+      const v=xyz.length/3;
+      xyz.push(x,y,z);
+      uv.push(a,y);
+      if(j===0&&side>1.67&&h>-8&&i%2===0)banks.push(new T.Vector3(x,y,z));
+      if(j&&i)index.push(v-rows-2,v-1,v,v-rows-2,v,v-rows-1);
+    }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  const mat=new T.ShaderMaterial({
+    uniforms:sky,side:T.DoubleSide,
+    vertexShader:terrainVertex,
+    fragmentShader:noiseGLSL+`
+      varying vec3 world,slope;
+      varying vec2 band;
+      uniform vec3 sun;
+      void main(){
+        vec2 q=band*vec2(.78,.49);
+        float large=noise(q);
+        float mid=noise(q*3.7+large);
+        float fine=noise(q*19.1+mid);
+        float moss=smoothstep(.44,.85,large+.23*mid+.11*fine)*smoothstep(.82,2.7,abs(band.x));
+        float seam=abs(fract(band.y*.86+.24*band.x+.19*mid+.054*fine)-.5);
+        vec3 stone=mix(vec3(.094,.107,.12),vec3(.079,.133,.074),moss);
+        stone*=(.48+.82*mid+.31*fine)*(.82+.18*smoothstep(.01,.086,seam));
+        stone*=.68+.72*abs(dot(normalize(slope),sun));
+        float haze=clamp(.14+.013*length(world-cameraPosition)+.58*(1.-smoothstep(-12.,2.,world.y)),.0,.96);
+        gl_FragColor=vec4(mix(stone,vec3(.31,.42,.49),haze*haze),1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const face=new T.Mesh(geo,mat);
+  face.name='瀑口';
+  group.add(face);
   return banks;
 }
 
@@ -119,7 +254,7 @@ function ravine(group:T.Group, sky:Sky) {
   const steps=42,columns=30;
   for(let j=0;j<=steps;j++){
     const t=.68*j/steps, y=5.465-20*t*t;
-    const radius=38.14-6.6*t;
+    const radius=fallRadius-6.6*t;
     for(let k=0;k<=columns;k++){
       const u=k/columns;
       const a=fallAngle+((u-.5)*(2.17+5.76*t)+.16*sin(t*8))/radius;
@@ -161,26 +296,28 @@ function ravine(group:T.Group, sky:Sky) {
   }));
   curtain.renderOrder=1;
   group.add(curtain);
-  plungePool(group,sky);
+  return plungePool(group,sky);
 }
 
 function plungePool(group:T.Group,sky:Sky) {
-  const level=-3.49;
+  const level=poolLevel;
+  const shore:T.Vector3[]=[];
   const positions:number[]=[],uv:number[]=[],indices:number[]=[];
-  const sections=88;
-  const sides=[-1.8,-1.29,-1.13,-1,-.5,0,.5,1,1.13,1.29,1.8];
+  const sections=104;
+  const sides=[-1.8,-1.48,-1.31,-1.2,-1.1,-1,-.5,0,.5,1,1.1,1.2,1.31,1.48,1.8];
   for(let j=0;j<=sections;j++){
-    const l=5.3-15.3*j/sections;
-    const bend=-.79+.12*sin(1.2*l)+4.26*T.MathUtils.smoothstep(-l,.15,9.5);
-    const width=.81+2.62*exp(-(((l-.14)/3.34)**2));
+    const l=impact.l+4.6-(impact.l+14.6)*j/sections;
+    const bend=impact.d+.12*sin(1.2*l)+4.26*T.MathUtils.smoothstep(-l,.15,9.5);
+    const width=.92+2.54*exp(-(((l-impact.l+.5)/3.34)**2))+.57*exp(-l*l/10);
     const y=level-.058*max(0,-l-2)-.42*max(0,-l-5.3)**1.74;
     for(let k=0;k<sides.length;k++){
       const s=sides[k];
-      const split=.39*sin(l*2.3+s)+.29*sin(5*l+2*s)+.32*cos(12*l+s);
+      const split=.52*sin(l*1.76+s)+.29*sin(3.8*l+2*s)+.19*cos(7.6*l+s);
       const rim=abs(s)-1;
       const d=bend+s*(width+.37*split)+Math.sign(s)*max(0,rim)*3.8;
-      const bank=rim<=0 ? 0 : rim>.5 ? -14 : rim*3.75*(1+.48*split);
+      const bank=rim<=0 ? 0 : .76*sin(rim*6.28)*(1+.36*split)-53*max(0,rim-.3)**2;
       const {x,z}=bridgePoint(d,l);
+      if(abs(s)===1.1&&j%2===0&&y>-7)shore.push(new T.Vector3(x,y+bank-.27,z));
       const n=positions.length/3;
       positions.push(x,y+bank,z);
       uv.push(s,l);
@@ -198,7 +335,7 @@ function plungePool(group:T.Group,sky:Sky) {
       varying vec3 world;
       varying vec2 band;
       void main(){
-        vec2 q=world.xz;
+          vec2 q=world.xz+world.y*vec2(.26,.58);
         float edge=abs(band.x);
         vec3 colour;
         if(edge>1.){
@@ -214,7 +351,7 @@ function plungePool(group:T.Group,sky:Sky) {
           float swirl=noise(p*vec2(1.2,2.1)+vec2(.28*t,.9*t));
           float froth=noise(p*vec2(8.,11.)+swirl*3.6+vec2(0.,t*2.1));
           float wave=noise(p*vec2(7.,5.)+vec2(froth,l+t));
-          float radius=length((p+vec2(.12,-.63))*vec2(.66,1.));
+          float radius=length((p-vec2(-.12,${impact.l.toFixed(4)}))*vec2(.66,1.));
           float ripples=sin(radius*15.-t*4.6+2.4*swirl);
           float white=1.-smoothstep(.45,2.12,radius+.56*(froth-.5));
           white+=smoothstep(.59,.88,froth+.11*swirl)*smoothstep(.51,.97,edge);
@@ -261,13 +398,14 @@ function plungePool(group:T.Group,sky:Sky) {
   const mist=new T.InstancedMesh(new T.PlaneGeometry(),vapour,18);
   for(let i=0;i<mist.count;i++){
     const a=i*2.39996;
-    const {x,z}=bridgePoint(-.93+cos(a)*1.59,.65+.84*sin(a));
+    const {x,z}=bridgePoint(impact.d+cos(a)*1.59,impact.l+.84*sin(a));
     mist.setMatrixAt(i,new T.Matrix4().makeTranslation(x,level+.14,z));
   }
   mist.renderOrder=2;
-  const centre=bridgePoint(-.93,.65);
+  const centre=bridgePoint(impact.d,impact.l);
   mist.boundingSphere=new T.Sphere(new T.Vector3(centre.x,level+.9,centre.z),4.3);
   group.add(mist);
+  return shore;
 }
 
 function flock(group:T.Group,sky:Sky) {
@@ -307,9 +445,10 @@ export function landscape(scene:T.Scene,sunDirection:T.Vector3) {
   const world={sun:{value:sunDirection},time:{value:0}};
   const group=new T.Group();
   group.userData.exterior=true;
-  const banks=strata(group,world);
-  ravine(group,world);
-  plantForest(group,world,random,banks);
+  highlands(group,world);
+  const banks=headwall(group,world);
+  const shore=ravine(group,world);
+  plantForest(group,world,random,banks,shore);
   flock(group,world);
   scene.add(group);
   return (time:number)=>{world.time.value=time;};

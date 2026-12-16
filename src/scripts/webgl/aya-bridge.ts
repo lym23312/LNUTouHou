@@ -59,11 +59,11 @@ export function buildBridge(scene:T.Scene,assets:LightAssets):T.Mesh[] {
     if(!parts.has(mat))parts.set(mat,[]);
     parts.get(mat)!.push(g.index?g.toNonIndexed():g);
   }
-  function beam(l:number,y:number,w:number,h:number,tint:number) {
-    place(new T.BoxGeometry(span,h,w,boards),wood,tint,0,y,l);
+  function beam(l:number,y:number,w:number,h:number,tint:number,length=span) {
+    place(new T.BoxGeometry(length,h,w,boards),wood,tint,0,y,l);
   }
   const deck=[0x76503a,0x654536,0x6b4936,0x755340,0x644737,0x815740,0x6e503c];
-  beam(0,-.104,1.82,.072,0x281e1a);
+  beam(0,-.104,1.82,.072,0x281e1a,span-.024);
   for(let i=0;i<boards;i++){
     const d=(i+.5)*pitch-bridgeEnd;
     place(new T.BoxGeometry(pitch-.005,.071,1.94,1,1,10),wood,deck[(i*5+Math.floor(i/5))%7],d,-.0355,0,'across');
@@ -88,11 +88,11 @@ export function buildBridge(scene:T.Scene,assets:LightAssets):T.Mesh[] {
       p.setY(i,p.getY(i)-.42*(p.getX(i)/bridgeEnd)**2);
     place(rib,wood,0x573327,0,-.361,l*.81);
     beam(l,-.089,.139,.136,oxblood);
-    beam(l,.077,.153,.14,red);
+    beam(l,.077,.153,.135,red);
     beam(l,.159,.166,.029,vermilion);
     beam(l,.479,.095,.084,red);
     beam(l,.915,.092,.056,oxblood);
-    place(new T.CylinderGeometry(.059,.059,span,16,boards).rotateZ(Math.PI/2),wood,vermilion,0,.985,l);
+    place(new T.CylinderGeometry(.059,.059,span+.022,16,boards).rotateZ(Math.PI/2),wood,vermilion,0,.985,l);
     for(let i=-8;i<=8;i++){
       const d=i*.66, main=i%4===0;
       const w=main?.174:i%2===0?.098:.063;

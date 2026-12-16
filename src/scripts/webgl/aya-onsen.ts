@@ -229,7 +229,7 @@ export function onsen(scene:T.Scene,assets:LightAssets):{update:(time:number)=>v
     new T.MeshBasicMaterial({visible:false,side:T.DoubleSide}));
   deck.position.set((terrace.west+terrace.east)/2,0,terrace.south-1.95);
   group.add(deck);
-  box(wood,0x291d15,-21,-.205,-4.962,8.4,.24,3.924);
+  box(wood,0x291d15,-21,-.205,-4.962,8.38,.24,3.924);
   for(let j=0;j<20;j++){
     const z=-3.098-j*.196;
     const joint=-22.77+1.97*(j%3)+.28*random();

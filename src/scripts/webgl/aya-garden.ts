@@ -85,10 +85,9 @@ export function buildGarden(scene:T.Scene,assets:LightAssets) {
     .rotateY(PI/2).translate(main.west,exitDoor.height*.5,(exitDoor.south+exitDoor.north)*.5));
   portal.userData.exit=true;
 
-  function boulder(x:number,y:number,z:number,r:number,h:number,tint:number){
+  function boulder(x:number,y:number,z:number,r:number,h:number,tint:number,a=random()*6){
     const g=new T.IcosahedronGeometry(1,1);
     const p=g.attributes.position;
-    const a=random()*6;
     for(let j=0;j<p.count;j++){
       const u=p.getX(j),v=p.getY(j),w=p.getZ(j);
       const mass=1+.17*sin(u*5+w*6+a)*cos(v*3);
@@ -232,18 +231,22 @@ export function buildGarden(scene:T.Scene,assets:LightAssets) {
     boulder(x,-3.53,-12.14+.24*sin(i),.94+random()*.46,4.87+.51*random(),i%3?0x4b5149:0x636550);
   }
   const rails:T.Vector3[][]=[[],[]];
+  const shades=[0x3b4b41,0x63674d,0x485044,0x49453c];
   for(let i=0;i<30;i++){
     const u=bridgeEnd+.19+.38*i,{x,z}=bend(u),next=bend(u+.38);
     const y=descentLevel(u);
     const angle=Math.atan2(next.x-x,next.z-z);
     at(x,y,z,angle,()=>{
       const length=hypot(next.x-x,next.z-z);
-      box(0,-.168,0,2.01,.322,length+.064,[0x69695f,0x777467,0x827f76,0x737165][i%4],granite,.016);
-      box(0,-3.6,0,2.01,6.61,length+.12,0x42493e,granite);
+      const depth=i<2 ? length-.004 : length+.064;
+      box(0,-.168,0,2.01,.322,depth,[0x69695f,0x777467,0x827f76,0x737165][i%4],granite,.016);
+      box(0,-3.6,0,1.94,6.61,u+.38<=8?length:length+.12,0x42493e,granite);
       for(const side of [-1,1]){
-        const r=.62+.7*random(),size=3.9+random()*1.32;
-        boulder(side*(1.04+.66*r),-size*.62+.11*random(),0,r,size,
-          [0x3b4b41,0x63674d,0x485044,0x49453c][Math.floor(random()*4)]);
+        const r=.63+.61*random(),h=.75+.49*random(),offset=.28*random();
+        const tone=Math.floor(random()*4),phase=random()*6;
+        boulder(side*(1.08+.64*r),-h*.73+.09,0,r,h,shades[tone],phase);
+        boulder(side*(1.23+.54*r+offset),-1.74-offset,0,r+.21,1.34+.32*r,shades[(tone+1)%4],phase+2);
+        boulder(side*(1.44+.64*r),-3.98+offset,0,r+.4,2.45,0x384442,phase+4);
         boulder(side*(1.12+.32*random()),-.31,0,.26+random()*.3,.26+random()*.54,0x657036);
         if(i%4===0){
           post(side*.942,.245,0,.065,.79,wood,cedar);

@@ -143,7 +143,7 @@ export function privateRooms(scene:T.Scene):void {
       box(side*1.009,1.242,-1.188,.079,.039,.084,gold,brass);
     }
     box(0,1.186,-1.188,2.066,.069,.096,dark,wood,.009);
-    box(0,.413,0,1.914,.211,2.22,ivory,cloth,.077);
+    box(0,.411,0,1.914,.215,2.22,ivory,cloth,.077);
     box(0,.505,0,1.907,.043,2.186,0xe5d9c0,cloth,.02);
     pillow(-.413,.641,-.811,-.054,ivory);
     pillow(.404,.642,-.818,.079,0xe8dabe);
@@ -331,7 +331,7 @@ export function privateRooms(scene:T.Scene):void {
       for(let j=-7;j<=7;j++)box(j*.179,1.581,side*.029,.023,1.855,.019,walnut);
       for(let j=0;j<8;j++)box(0,.814+.23*j,side*.033,2.85,.024,.036,walnut);
       for(let j=-7;j<=7;j++)for(const sign of [-1,1])
-        place(new T.BoxGeometry(.026,.94,.016),wood,amber,j*.178,3.11,side*.033,0,0,sign*.188);
+        place(new T.BoxGeometry(.026,.94,.016),wood,amber,j*.178,3.11,side*(.034+sign*.009),0,0,sign*.188);
       for(const x of [-.11,.11])box(x,1.186,side*.052,.047,.13,.009,iron,brass);
     }
   });
@@ -374,7 +374,7 @@ export function privateRooms(scene:T.Scene):void {
   });
   local(-5.49,0,-5.99,PI/2,()=>{
     box(.046,.018,.912,2.67,.034,1.242,0x9b8366,brocade);
-    box(.046,.036,1.514,2.67,.008,.029,dark);
+    box(.046,.036,1.514,2.66,.008,.029,dark);
     for(const side of [-1,1]){
       local(-.524+.134*side,.036,.985,side*.155,()=>{
         shadow(0,0,.276,.437);

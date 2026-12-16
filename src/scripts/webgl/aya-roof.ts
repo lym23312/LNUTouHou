@@ -247,7 +247,7 @@ export function hipRoofs(scene:T.Scene) {
     beam(new V(px,3.079,z+.224),new V(px,arch(1-abs(i)/8)-.075,z+.224),.044,.087,umber);
   }
   beam(new V(x-span,3.076,z+.19),new V(x+span,3.076,z+.19),.145,.168,umber);
-  beam(new V(x-span,3.02,z+.128),new V(x+span,3.02,z+.128),.026,.077,cedar);
+  beam(new V(x-span+.014,3.02,z+.128),new V(x+span-.014,3.02,z+.128),.026,.077,cedar);
   seal(new V(x,3.59,z+.117),front,.273,.166);
   cord([new V(x,ridge+.103,z-.103),new V(x,ridge+.048,z+.697),new V(x,ridge+.009,z+2.72)],.131,deep,10);
   finial(new V(x,ridge-.047,z-.112),front,1.07,'crow');

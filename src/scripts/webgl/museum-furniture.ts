@@ -145,7 +145,7 @@ export function furnish(scene:T.Scene):void {
     at(x,y,z,yaw,()=>{
       box(.003,h/2,0,w-.012,h-.005,d-.007,ivory,matte);
       for(const edge of [.001,h-.001]) box(0,edge,0,w,.003,d,tint,matte);
-      box(-w/2+.003,h/2,0,.008,h,d,tint,matte);
+      box(-w/2+.003,h/2,0,.008,h-.002,d-.003,tint,matte);
       box(-w*.36,h+.001,0,.009,.001,d*.96,brass,matte);
     });
   }
@@ -310,7 +310,7 @@ export function furnish(scene:T.Scene):void {
         box(0,.014,0,.571,.024,.4,0x533026,wood,.01);
         for(const side of [-1,1]){
           box(0,.028,side*.196,.563,.031,.012,dark);
-          box(side*.278,.028,0,.012,.031,.4,dark);
+          box(side*.278,.028,0,.012,.031,.38,dark);
         }
         at(.082,.026,.034,.8,tea);
         teacup(-.156,.082);
@@ -405,7 +405,7 @@ export function furnish(scene:T.Scene):void {
   function shelves() {
     const width=2.55;
     cast(0,0,0,width+.031,.445);
-    box(0,1.221,-.174,width,2.414,.047,0x241810);
+    box(0,1.221,-.174,width-.026,2.414,.047,0x241810);
     box(0,.055,0,width,.11,.385,dark);
     box(0,2.441,0,width+.05,.072,.423,walnut,wood,.01);
     for(let k=0;k<4;k++){

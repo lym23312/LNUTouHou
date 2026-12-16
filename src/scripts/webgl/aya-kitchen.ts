@@ -144,8 +144,8 @@ export function kitchen(scene:T.Scene) {
     });
   }
 
-  function cabinet(x:number,w:number,drawers:boolean){
-    box(x,.42,0,w-.006,.82,.698,dark);
+  function cabinet(x:number,w:number,drawers:boolean,top=.83){
+    box(x,(top+.01)/2,0,w-.006,top-.01,.698,dark);
     const count=drawers?3:1,h=.734/count;
     for(let i=0;i<count;i++){
       const y=.092+(i+.5)*h;
@@ -166,16 +166,19 @@ export function kitchen(scene:T.Scene) {
     for(let i=0;i<n;i++)for(let j=0;j<rows;j++){
       box((i+.5)*a-w/2,.88+(j+.5)*a,.363,a-.004,a-.004,.012,shades[Math.floor(random()*6)],porcelain);
     }
-    box(0,.898+rows*a,.37,w,.038,.052,walnut);
+    box(0,.899+rows*a,.37,w,.038,.052,walnut);
   }
 
   const counter=.88;
   at(8.745,0,7.504,0,()=>{
     const width=6.34;
     tile(width,7);
-    for(let i=0;i<8;i++)cabinet((i-3.5)*width/8,width/8,i===0||i===4||i===6);
-    box(0,.056,0,width,.108,.745,dark);
     const sink=-.95;
+    for(let i=0;i<8;i++){
+      const x=(i-3.5)*width/8;
+      cabinet(x,width/8,i===0||i===4||i===6,Math.abs(x-sink)<.485+width/16 ? .812 : .83);
+    }
+    box(0,.056,0,width,.108,.745,dark);
     const granite=0xb0aaa0;
     box(-2.305,.855,0,1.73,.05,.82,granite,dry,.007);
     box(1.35,.855,0,3.64,.05,.82,granite,dry,.007);
@@ -184,7 +187,7 @@ export function kitchen(scene:T.Scene) {
       box(0,-.053,0,.97,.006,.51,0x586868,metal);
       post(-.2,-.049,0,.053,.004,iron);
       for(const side of [-1,1]){
-        box(side*.479,-.024,0,.014,.061,.505,0x939892,metal);
+        box(side*.479,-.024,0,.014,.061,.486,0x939892,metal);
         box(0,-.024,side*.25,.976,.061,.014,0x939892,metal);
       }
       post(0,.028,.305,.041,.054,brass);
@@ -290,7 +293,7 @@ export function kitchen(scene:T.Scene) {
     const w=2.396;
     for(let i=-1;i<=1;i++)cabinet(i*w/3,w/3,i===-1);
     box(0,.855,0,w,.05,.816,hinoki,wood,.009);
-    box(0,1.721,.327,w,1.69,.047,dark);
+    box(0,1.721,.327,w-.036,1.69,.047,dark);
     for(const x of [-1.152,0,1.152])box(x,1.721,.1,.07,1.71,.445,maple);
     for(const y of [1.323,1.728,2.146,2.569])box(0,y,.108,w,.047,.479,walnut);
     for(let i=0;i<3;i++) {
@@ -328,11 +331,11 @@ export function kitchen(scene:T.Scene) {
 
     for(const [i,x] of [-1.037,.03].entries())at(x,table,-.087,i?.039:-.07,()=>{
       box(0,.004,0,.851,.009,.619,i?0x8a523e:indigo,textile);
-      for(const edge of [-1,1])box(.393*edge,.009,0,.016,.001,.608,white,textile);
+      for(const edge of [-1,1])box(.393*edge,.010,0,.016,.001,.608,white,textile);
       box(0,.021,0,.632,.024,.48,0x431c16,wood,.011);
       for(const side of [-1,1]) {
         box(side*.31,.037,0,.01,.026,.473,0x9a3931);
-        box(0,.037,side*.236,.617,.026,.012,0x9a3931);
+        box(0,.037,side*.236,.61,.026,.012,0x9a3931);
       }
       saucer(-.127,.034,.067,.111,white);
       bowl(.162,.034,-.051,.089,i?white:jade);

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { buildMuseum, refreshPlaque } from './museum-room';
-import { lightAssets } from './museum-light';
+import { landscapeFar, lightAssets } from './museum-light';
 import { height, upper } from './museum-plan';
 import { areaAt, cameraPath, hiddenBehindWall, nearestFloor, stairExit, views, walkStep, type Pose } from './museum-paths';
 import { cameraFilm } from './museum-film';
@@ -33,17 +33,26 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
   const canvas = stage.querySelector<HTMLCanvasElement>('canvas')!;
   const thumbs = Array.from(room.querySelectorAll<HTMLImageElement>('.art-rail img'));
   const cover = room.querySelector<HTMLImageElement>('[data-journal-cover]')!;
-  const [assets] = await Promise.all([lightAssets(), cover.decode(), ...thumbs.map(image=>image.decode())]);
-  if(routeSignal.aborted) { assets.dispose();return null; }
   const gl = canvas.getContext('webgl2', {antialias:false, alpha:false});
   if (!gl?.getExtension('EXT_color_buffer_float')) {
-    assets.dispose();
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return null;
+  }
+  const loadedAssets=lightAssets();
+  const assets=await Promise.all([loadedAssets,cover.decode(),...thumbs.map(image=>image.decode())])
+    .then(([textures])=>textures,error=>{
+      void loadedAssets.then(textures=>textures.dispose(),()=>{});
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      throw error;
+    });
+  if(routeSignal.aborted) {
+    assets.dispose();
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
     return null;
   }
   const renderer = new T.WebGLRenderer({canvas, context:gl});
   const scene = new T.Scene();
-  const camera = new T.PerspectiveCamera(57,1,.035,150);
+  const camera = new T.PerspectiveCamera(57,1,.075,landscapeFar);
   const captions=Array.from(room.querySelectorAll<HTMLElement>('.art-base [data-caption]'));
   const controller = new AbortController();
   const { signal } = controller;
@@ -91,7 +100,6 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
   const rays = new T.Vector2();
 
   function updateTextures(i: number) {
-    if (originals.has(i)) return;
     for(const [key,tex] of originals) {
       const steps = Math.abs(key-i);
       if (min(steps,frames.length-steps) > 1) {
@@ -100,9 +108,14 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
         tex.dispose();
       }
     }
+    if (originals.has(i)) return;
     const tex = loader.load(thumbs[i].dataset.original!, loaded => {
       if (disposed || originals.get(i) !== loaded) {loaded.dispose();return;}
       frames[i].material.map = loaded;
+      floor.forceUpdate=true;
+    },undefined,()=>{
+      if (originals.get(i)===tex) originals.delete(i);
+      tex.dispose();
     });
     tex.colorSpace=T.SRGBColorSpace;
     tex.anisotropy=min(8,renderer.capabilities.getMaxAnisotropy());
@@ -140,6 +153,7 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
     film.resize();
     const reflectionScale=min(.55,Math.sqrt(540000/(w*h)));
     floor.getRenderTarget().setSize(Math.ceil(w*reflectionScale),Math.ceil(h*reflectionScale));
+    floor.forceUpdate=true;
     if (!walking && !route) Object.assign(pose,viewPainting(selected));
   }
 
@@ -158,7 +172,6 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
   function select(i:number, notify=true) {
     if(selected!==i && notify)show(i,true);
     selected=i;
-    updateTextures(i);
   }
 
   function travel(to:Pose, free:boolean, arrival=false) {
@@ -198,6 +211,7 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
   function focus(i:number, arrival=false) {
     setReading(false);
     select(i,false);
+    updateTextures(i);
     const target=viewPainting(i);
     if (arrival) {
       const {yaw}=target;
@@ -365,6 +379,7 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
   window.addEventListener('keyup',e=>keys.delete(e.code),{signal});
   window.addEventListener('blur',()=>{keys.clear();down=null;release();},{signal});
   const pressed=(code:string)=>Number(keys.has(code));
+  let visiblePainting=-1;
   function walk(dt:number) {
     yawGoal+=dt*1.75*(pressed('KeyE')-pressed('KeyQ'));
     pose.yaw=damp(pose.yaw,yawGoal,18,dt);
@@ -392,6 +407,8 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
     const away=best>Math.min(.88,camera.aspect*.74+.24);
     room.toggleAttribute('data-away',away);
     if(!away && nearest!==selected)select(nearest);
+    if(!away && nearest!==visiblePainting)updateTextures(nearest);
+    visiblePainting=away ? -1 : nearest;
   }
 
   function draw(now:number) {
@@ -427,7 +444,7 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
     dust.position.y=sin(elapsed*.33)*.18;
     dust.rotation.y=elapsed*.02;
     exterior(elapsed);
-    film.render(elapsed);
+    film.render();
   }
   resize();
   if(resume && !resume.walking)focus(index);

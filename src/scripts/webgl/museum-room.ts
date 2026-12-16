@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { floorMirror, eveningSky, plaster, footprint,
+import { floorMirror, eveningSky, landscapeFar, plaster, footprint,
   interiorMaterial, sunLight, sunUniforms, sunGLSL, type LightAssets } from './museum-light';
 import { museumSun } from './museum-bounce';
 import { panelWidth, panelTop, height, mounts, upper, main, study } from './museum-plan';
@@ -169,13 +169,26 @@ export function buildMuseum(scene:T.Scene, previews:HTMLImageElement[], captions
   const plaques: T.Mesh[] = [];
   const trim = new Map<T.Material, T.BufferGeometry[]>();
   const tmp = new T.Object3D();
-  function box(parent:T.Object3D, mat:T.Material, x:number, y:number, z:number, w:number, h:number, d:number) {
+  function place(parent:T.Object3D, mat:T.Material, x:number, y:number, z:number, part:T.BufferGeometry) {
     tmp.position.set(x,y,z);
     tmp.updateMatrix();
-    const part=new RoundedBoxGeometry(w,h,d,1,min(.005,w*.23,h*.23,d*.23));
     part.applyMatrix4(tmp.matrix.premultiply(parent.matrixWorld));
     if(!trim.has(mat)) trim.set(mat,[]);
     trim.get(mat)!.push(part);
+  }
+  function box(parent:T.Object3D, mat:T.Material, x:number, y:number, z:number, w:number, h:number, d:number) {
+    place(parent,mat,x,y,z,new RoundedBoxGeometry(w,h,d,1,min(.005,w*.23,h*.23,d*.23)));
+  }
+  function border(parent:T.Object3D, material:T.Material, face:T.Mesh, width:number, depth:number) {
+    const {x,y,z}=face.position;
+    const w=face.scale.x*.5,h=face.scale.y*.5;
+    const a=w+width,b=h+width;
+    const rim=new T.Shape();
+    rim.moveTo(-a,-b).lineTo(-a,b).lineTo(a,b).lineTo(a,-b).closePath();
+    const opening=new T.Path();
+    opening.moveTo(-w,-h).lineTo(w,-h).lineTo(w,h).lineTo(-w,h).closePath();
+    rim.holes.push(opening);
+    place(parent,material,x,y,z-depth,new T.ExtrudeGeometry(rim,{depth,bevelEnabled:false}));
   }
   const plane = new T.PlaneGeometry(1,1);
   function panel(parent:T.Object3D,mat:T.Material,x:number,y:number,z:number,w:number,h:number) {
@@ -194,33 +207,33 @@ export function buildMuseum(scene:T.Scene, previews:HTMLImageElement[], captions
     bay.updateMatrixWorld();
     panel(bay,plasterWall,0,panelTop/2,.099,panelWidth,panelTop);
     for(const sign of [-1,1]) {
-      box(bay,slate,sign*panelWidth/2,panelTop/2,.103,.094,panelTop,.109);
+      box(bay,slate,sign*panelWidth/2,panelTop/2-.006,.103,.094,panelTop+.012,.109);
       const px=sign*w*.34;
       const high=height+h/2;
       box(bay,brass,px,(high+2.948)/2,.135,.006,2.948-high,.009);
       box(bay,brass,px,2.946,.147,.036,.032,.029);
     }
-    box(bay,slate,0,.31,.129,panelWidth,.62,.084);
-    box(bay,dark,0,.635,.133,panelWidth,.056,.157);
+    box(bay,slate,0,.314,.129,panelWidth,.612,.084);
+    box(bay,dark,0,.635,.133,panelWidth+.018,.056,.157);
     box(bay,dark,0,2.992,.116,panelWidth,.097,.115);
     panel(bay,penumbra,0,height-.015,.108,(w+.148)*512/452,(h+.148)*384/328);
     box(bay,dark,0,height,.154,w+.16,h+.16,.115);
     box(bay,brass,0,height,.211,w+.085,h+.085,.011);
-    box(bay,mat,0,height,.22,w+.072,h+.072,.012);
     const thumb = new T.Texture(previews[i]);
     thumb.colorSpace = T.SRGBColorSpace;
     thumb.anisotropy = 6;
     if(previews[i].naturalWidth) thumb.needsUpdate = true;
     else previews[i].addEventListener('load',()=>{thumb.needsUpdate=true;},{once:true});
     const painting=panel(bay,printMaterial(thumb),0,height,.227,w,h);
+    border(bay,mat,painting,.036,.013);
     painting.userData.index = i;
     frames.push(painting);
     const card = paper(720,360);
     refreshPlaque(card,i,captions[i],signal);
     const label = new T.MeshStandardMaterial({map:card,emissiveMap:card,
       emissive:new T.Color(.16,.15,.14),roughness:.74});
-    box(bay,brass,plaqueX,1.26,.123,.338,.174,.031);
     const nameplate=panel(bay,label,plaqueX,1.26,.141,.328,.164);
+    border(bay,brass,nameplate,.005,.0335);
     nameplate.userData.plaqueIndex=i;
     plaques.push(nameplate);
   }
@@ -236,7 +249,7 @@ export function buildMuseum(scene:T.Scene, previews:HTMLImageElement[], captions
   for(const finish of finishes)interiorMaterial(finish,assets.bounce,finish.map===assets.wood?'wood':'plain');
 
   const capture=new T.WebGLCubeRenderTarget(256,{type:T.HalfFloatType});
-  const probe=new T.CubeCamera(.06,125,capture);
+  const probe=new T.CubeCamera(.06,landscapeFar,capture);
   probe.position.set(-.5,2.7,-.6);
   const ground = new T.Mesh(new T.ShapeGeometry(footprint()),new T.MeshBasicMaterial({color:0x39332f}));
   ground.rotation.x=-Math.PI/2;
