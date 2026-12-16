@@ -179,7 +179,7 @@ class LayerStack {
   private listenForGestures() {
     const canvas = this.stage.renderer.domElement;
     const { signal } = this.dragAbort;
-    const credit = canvas.parentElement!.querySelector<HTMLAnchorElement>('.p-about-introduction__layer-text a')!;
+    const artwork = canvas.parentElement!.querySelector<HTMLAnchorElement>('a[data-view-art]')!;
     const toggle = canvas.parentElement!.querySelector<HTMLButtonElement>('.layer-front')!;
     toggle.addEventListener('click', () => {
       if (!this.transition) Object.assign(this.targetAngle, this.angle);
@@ -211,7 +211,7 @@ class LayerStack {
       if (event.pointerId === last?.pointerId) last = null;
     }, { signal });
     canvas.addEventListener('click', event => {
-      if (!event.detail || !dragged) credit.click();
+      if (!event.detail || !dragged) artwork.click();
     }, { signal });
   }
 

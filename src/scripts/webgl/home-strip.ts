@@ -16,7 +16,6 @@ import { textureAspect, textureFromPicture } from './picture-texture';
 
 interface Slide {
   title: string;
-  profile?: string;
   image: PictureKey;
   gallery: PictureKey[];
   href: string;
@@ -401,14 +400,7 @@ export function startHomeStrip(options: IntroOptions = {}) {
       stage.scene.add(mesh);
       const link = document.createElement('a');
       if (editing) link.dataset.editPicture = String(pictureNumber(slides[index].image));
-      else {
-        const {profile,href}=slides[index];
-        link.href = profile ?? href;
-        if (profile) {
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-        }
-      }
+      else link.href = slides[index].href;
       link.tabIndex = -1;
       link.draggable = false;
       link.dataset.frame = String(index);

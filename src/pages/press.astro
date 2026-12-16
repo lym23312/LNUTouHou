@@ -7,14 +7,14 @@ import TextHover from '../components/TextHover.astro';
 import Footer from '../components/Footer.astro';
 import { arrowSrc } from '../data/icons';
 import { site, hdcLinks } from '../data/site';
-import { getCollection } from '../data/collection';
+import { artLink } from '../data/collection';
 import { previewAttrs } from '../data/responsive';
 
 const { edits, editing } = Astro.locals;
 const { fields } = edits;
 const exhibition = fields['gallery.title']?.text ?? site.exhibition;
 const onView = new Set(Astro.locals.exhibition.map(work => work.id));
-const paintings = getCollection(edits).filter(work => work.id.startsWith('qiongyoo-') || onView.has(work.id));
+const paintings = Astro.locals.collection.filter(work => work.id.startsWith('qiongyoo-') || onView.has(work.id));
 const artists = new Map<string, typeof paintings>();
 for (const work of paintings) {
   const key = work.url || work.artist;
@@ -44,10 +44,7 @@ for (const work of paintings) {
             <ul class="artist-prints">
               {works.map(work => (
                 <li>
-                  <a href={editing ? `/gallery/?edit=1&manage=${encodeURIComponent(work.id)}` : work.url || work.href}
-                    target={!editing && work.url ? '_blank' : undefined}
-                    rel={!editing && work.url ? 'noopener noreferrer' : undefined}
-                    data-edit-link={editing ? '' : undefined}>
+                  <a {...editing ? {href:`/gallery/?edit=1&manage=${encodeURIComponent(work.id)}`, 'data-edit-link':''} : artLink(work)}>
                     <img src={work.preview} alt={work.title} width={work.width} height={work.height}
                       {...previewAttrs(work.preview, '(max-width: 767px) 44vw, (max-width: 1080px) 24vw, 18vw')}
                       loading="lazy" decoding="async" />

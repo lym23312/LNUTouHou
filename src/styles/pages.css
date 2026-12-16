@@ -728,7 +728,7 @@
   object-fit: cover;
   clip-path: inset(calc((1 - var(--reveal)) * 100%) 0 0 0);
 }
-.p-service-capabilities__visual-image:first-child {
+.p-service-capabilities__visual > a:first-child .p-service-capabilities__visual-image {
   --reveal: 1;
 }
 .p-service-capabilities__list {

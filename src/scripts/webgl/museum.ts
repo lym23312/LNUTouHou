@@ -15,7 +15,6 @@ interface Visit {
   original: (src:string)=>HTMLImageElement;
   show: (index: number, keepView?:boolean) => void;
   inspect: () => void;
-  visitArtist: (index:number) => boolean;
   onArea: (area:number) => void;
   onVisit: (area:number) => void;
   startArea: number;
@@ -31,7 +30,7 @@ const { damp, clamp, degToRad, radToDeg } = T.MathUtils;
 const shortest = (a: number) => atan2(sin(a),cos(a));
 const eye = 1.54;
 
-export async function enterMuseum({room, stage, index, original, show, inspect, visitArtist, replace, onArea, onVisit, startArea, resume, replacePicture, busy, routeSignal}: Visit) {
+export async function enterMuseum({room, stage, index, original, show, inspect, replace, onArea, onVisit, startArea, resume, replacePicture, busy, routeSignal}: Visit) {
   const canvas = stage.querySelector<HTMLCanvasElement>('canvas')!;
   const thumbs = Array.from(room.querySelectorAll<HTMLImageElement>('.art-rail img'));
   const cover = room.querySelector<HTMLImageElement>('[data-journal-cover]')!;
@@ -93,6 +92,7 @@ export async function enterMuseum({room, stage, index, original, show, inspect, 
   let yawGoal=pose.yaw, pitchGoal=pose.pitch;
   let reportedArea=-1;
   let down: PointerEvent | null = null;
+  let picked: number | undefined;
   let moving = false;
   let route: ((time: number) => void) | undefined;
   let elapsed = 0;
@@ -293,6 +293,7 @@ export async function enterMuseum({room, stage, index, original, show, inspect, 
   }
   canvas.addEventListener('pointerdown',e=>{
     if(e.button!==0 || !e.isPrimary || busy())return;
+    picked=undefined;
     down=e;
     moving=false;
     canvas.setPointerCapture(e.pointerId);
@@ -346,10 +347,15 @@ export async function enterMuseum({room, stage, index, original, show, inspect, 
       return;
     }
     if (replace && !hit.plaque) { replace(hit.index); return; }
-    if (!replace && visitArtist(hit.index)) return;
-    const focused=hit.index===selected && !walking;
-    if(!focused) { show(hit.index); focus(hit.index); }
-    if(hit.plaque || focused)inspect();
+    picked=hit.index;
+  },{signal});
+  // Open after the canvas click so the same tap cannot hit a dialog control.
+  canvas.addEventListener('click',()=>{
+    const index=picked;
+    picked=undefined;
+    if(index===undefined || busy())return;
+    if(index!==selected || walking) { show(index); focus(index); }
+    inspect();
   },{signal});
   canvas.addEventListener('pointerleave',()=>cursor.set(0,0),{signal});
   canvas.addEventListener('pointercancel',()=>{down=null;},{signal});

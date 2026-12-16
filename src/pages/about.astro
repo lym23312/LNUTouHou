@@ -11,12 +11,12 @@ import Footer from '../components/Footer.astro';
 import { arrowSrc } from '../data/icons';
 import { archiveLinks, artistLink, artistProfile, hdcLinks, site } from '../data/site';
 import { pictureSrc, type PictureKey } from '../data/pictures';
+import { pictureLink } from '../data/collection';
 import { fieldStyle } from '../data/edits';
 
 const { editing, edits } = Astro.locals;
 const heroSrc = pictureSrc('aboutHero', edits.pictures);
-const featured = Astro.locals.exhibition.find(art => heroSrc === art.preview);
-const Print = editing ? 'div' : 'a';
+const featured = Astro.locals.collection.find(art => heroSrc === art.preview);
 const profile = editing ? {} : {href:artistProfile.url, target:'_blank', rel:'noopener noreferrer'};
 const heroLink = editing ? {} : {...profile, href:featured?.url || artistProfile.url};
 const Banner = editing ? 'div' : 'button';
@@ -58,16 +58,16 @@ const controls = [
       <h1><TextReveal field="hero.aboutHero.title" text="关于我们" /></h1>
       <p class="about-opening__greeting"><Editable field="hero.aboutHero.description" text="你好，很高兴能在这里与你相识。" /></p>
     </div>
-    <Print class="about-opening__print" {...heroLink}>
+    <div class="about-opening__print">
       <span class="about-opening__sphere" aria-hidden="true"></span>
-      <span class="about-opening__sheet">
+      <a class="about-opening__sheet" {...pictureLink('aboutHero', Astro.locals)}>
         <Picture name="aboutHero" class="c-hero__image" alt={featured?.artist ?? artistProfile.name} />
-      </span>
-      <span class="about-opening__credit">
+      </a>
+      <a class="about-opening__credit" {...heroLink}>
         <cite style="font-style:normal"><Editable field={featured ? featured.field + '.role' : 'about.print.artist'} text={featured?.artist ?? artistProfile.name} single /></cite>
         <span aria-hidden="true">↗</span>
-      </span>
-    </Print>
+      </a>
+    </div>
   </section>
 
   <section class="p-about-introduction">
@@ -78,9 +78,9 @@ const controls = [
       <p><Editable field="about.introduction.description" text="你或许刚刚接触东方 Project，又或许已经喜欢它很多年了。我们各自喜欢东方的理由大概也不尽相同，有人喜欢其中的人物与故事，有人喜欢音乐，有人则是从一幅同人画或一部偶然读到的作品开始，渐渐熟悉了幻想乡。" /></p>
     </div>
     <div class="p-about-introduction__layer">
-      <div hidden={!editing}>
+      <a hidden={!editing} {...pictureLink('aboutLayer', Astro.locals)}>
         <Picture name="aboutLayer" class={editing ? 'edit-layer' : undefined} loading="lazy" />
-      </div>
+      </a>
       <div class="p-about-introduction__layer-contents">
         <p class="p-about-introduction__layer-text">
           <a {...profile}><Editable field="about.layer.line1" text={artistProfile.name} single /></a>
@@ -132,7 +132,7 @@ const controls = [
               ))}
             </p>
             <div class="p-about-philosophy__principle-media">
-              <a {...profile}>
+              <a {...pictureLink(principle.media, Astro.locals)}>
                 <Picture name={principle.media} class="p-about-philosophy__principle-poster" alt={artistProfile.name} sizes="44vw" lazy />
               </a>
             </div>
@@ -155,7 +155,7 @@ const controls = [
       {editing ? (
         <Picture name="aboutReel" class="p-about-why-web__nuance-media" />
       ) : (
-        <a class="about-reel-art" {...profile}>
+        <a class="about-reel-art" {...pictureLink('aboutReel', Astro.locals)}>
           <Picture name="aboutReel" class="p-about-why-web__nuance-media" alt={artistProfile.name} sizes="100vw" loading="lazy" />
         </a>
       )}

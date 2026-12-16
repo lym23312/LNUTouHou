@@ -31,7 +31,7 @@ const slides = homeWorks.map((work,i) => {
     title: art ? `${role} · ${number}` : edits.fields[work.titleField]?.text ?? work.title,
     role, number, image: work.picture,
     gallery: work.gallery.filter(key => edits.pictures[pictures[key].n]),
-    href: work.href, profile: art?.url || undefined,
+    href: work.href,
   };
 });
 const covers = slides.map(({image}, i) => {
@@ -67,10 +67,8 @@ const covers = slides.map(({image}, i) => {
         <div class="p-home-mv__tiles" aria-hidden="true"></div>
         <nav class="home-prints" aria-label="首页作品" style={{'--first-aspect': covers[0].width / covers[0].height}}>
           {slides.map((slide, i) => (
-            <Entry href={editing ? undefined : slide.profile ?? slide.href}
-              target={!editing && slide.profile ? '_blank' : undefined}
-              rel={!editing && slide.profile ? 'noopener noreferrer' : undefined}
-              aria-label={slide.profile ? slide.title : `${slide.title} · ${slide.role}`}>
+            <Entry href={editing ? undefined : slide.href}
+              aria-label={featured[i] ? `艺术馆 · ${slide.title}` : `${slide.title} · ${slide.role}`}>
               <img {...covers[i].attrs} width={covers[i].width} height={covers[i].height} alt={slide.title}
                 data-picture={editing ? pictures[slide.image].n : undefined} fetchpriority={i === 0 ? 'high' : 'auto'} />
             </Entry>
@@ -102,9 +100,9 @@ const covers = slides.map(({image}, i) => {
           </div>
           <div class="p-home-mv__list">
             {homeWorks.map((work, i) => featured[i] ? (
-              <Entry class="artist" href={editing ? undefined : slides[i].profile ?? work.href} hidden={i !== 0}
-                target={!editing && slides[i].profile ? '_blank' : undefined}
-                rel={!editing && slides[i].profile ? 'noopener noreferrer' : undefined}>
+              <Entry class="artist" href={editing ? undefined : featured[i].url || work.href} hidden={i !== 0}
+                target={!editing && featured[i].url ? '_blank' : undefined}
+                rel={!editing && featured[i].url ? 'noopener noreferrer' : undefined}>
                 <Editable field={work.roleField} text={work.role} single />
               </Entry>
             ) : (

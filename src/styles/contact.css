@@ -394,16 +394,16 @@
   html:not([data-editing]) .about-opening__copy::after { animation: club-measure 1.15s cubic-bezier(.19,1,.22,1) .2s backwards; }
   html:not([data-editing]) :is(.about-opening__sheet, .p-join__channel)::before { animation: club-register 1.05s cubic-bezier(.22,.81,.19,1) backwards; }
   :is(.about-opening__sheet, .p-join__channel, .p-about-profile__banner)::before { transition: inset .55s cubic-bezier(.18,.77,.19,1); }
-  .about-opening__print[href]:is(:hover,:focus-visible) .about-opening__sheet::before,
+  .about-opening__sheet[href]:is(:hover,:focus-visible)::before,
   button.p-about-profile__banner:is(:hover,:focus-visible)::before { inset: -20px; }
   .p-join__channel:has(button.p-join__number:is(:hover,:focus-visible))::before { inset: 6px; }
   .about-opening__print img, .p-about-profile__banner img,
   .about-opening__credit > span, .p-about-profile + .c-contact .c-contact__title a::after {
     transition: transform .55s cubic-bezier(.18,.77,.19,1);
   }
-  .about-opening__print[href]:is(:hover,:focus-visible) .about-opening__credit > span,
+  .about-opening__credit[href]:is(:hover,:focus-visible) > span,
   .p-about-profile + .c-contact .c-contact__title a:is(:hover,:focus-visible)::after { transform: translate(4px,-4px); }
-  .about-opening__print[href]:is(:hover,:focus-visible) img,
+  .about-opening__sheet[href]:is(:hover,:focus-visible) img,
   button.p-about-profile__banner:is(:hover,:focus-visible) img { transform: scale(1.02); }
   #club-illustration:popover-open { animation: club-arrive .4s ease-out; }
 }

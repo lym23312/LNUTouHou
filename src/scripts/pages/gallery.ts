@@ -1,4 +1,5 @@
 import { rooms, mounts } from '../webgl/museum-plan';
+import { setupArtDetail } from '../art-detail';
 import type { Artwork } from '../../data/collection';
 import type { enterMuseum } from '../webgl/museum';
 import { savedPosition, type GalleryPosition } from '../page-history';
@@ -24,10 +25,6 @@ export const gallery = {
     const numbers = room.querySelectorAll<HTMLElement>('.art-number b');
     const detail = find<HTMLDialogElement>('.art-detail');
     const credits = detail.querySelectorAll<HTMLAnchorElement>('.art-detail-credit');
-    const picture = find<HTMLAnchorElement>('.art-detail-picture');
-    const image = picture.querySelector('img')!;
-    const viewport = find('.art-detail-scroll');
-    const zoom = find<HTMLButtonElement>('[data-zoom]');
     const pages = find('.art-pages');
     const tour = find<HTMLButtonElement>('[data-explore]');
     const fallback = find<HTMLButtonElement>('.art-flat');
@@ -41,6 +38,7 @@ export const gallery = {
     const zoomButtons = Array.from(plan.querySelectorAll<HTMLButtonElement>('[data-plan-zoom]'));
     const events = new AbortController();
     const {signal} = events;
+    const viewer = setupArtDetail(detail, signal, !!replaceImage);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const params = new URLSearchParams(location.search);
     const id = params.get('art');
@@ -91,12 +89,6 @@ export const gallery = {
         flat.removeAttribute('srcset');
       },()=>{ originals.delete(art.src); });
     }
-    function visitArtist(index:number) {
-      const link = artists[index];
-      if (!link.href) return false;
-      link.click();
-      return true;
-    }
     const busy = () => plan.open || detail.open || !!room.closest('[inert]') || !!document.querySelector('#collection-editor[open],#exhibition-editor[open]');
     const typing = (e:Event) => e.target instanceof Element && !!e.target.closest('select,[data-edit],#edit-tools,#edit-font-panel,#collection-editor,#exhibition-editor');
 
@@ -110,7 +102,7 @@ export const gallery = {
         preview(flat,active);
         if (room.dataset.mode==='flat') showFlatOriginal();
         flat.alt = description();
-        fallback.setAttribute('aria-label', replaceImage ? '替换画作' : art.url ? `访问 ${art.artist} 的主页` : '细看原作');
+        fallback.setAttribute('aria-label', replaceImage ? '替换画作' : '细看原作');
       }
       tabs[prev].setAttribute('aria-current','false');
       numbers[prev].hidden = captions[prev].hidden = true;
@@ -171,7 +163,7 @@ export const gallery = {
         const view = await enterMuseum({
           room, stage, index:target, busy, routeSignal:signal, original,
           show:(i,keepView)=>{if(!pendingFocus)display(i,keepView);},
-          inspect:openPicture, visitArtist, onArea, replacePicture, startArea, resume,
+          inspect:openPicture, onArea, replacePicture, startArea, resume,
           onVisit:area=>updateUrl('room',rooms[area].key),
           replace:replaceImage ? i=>replaceImage(artworks[i].id) : undefined,
         });
@@ -194,16 +186,6 @@ export const gallery = {
       }
     }
 
-    function setZoom(large:boolean) {
-      viewport.classList.toggle('enlarged',large);
-      zoom.setAttribute('aria-pressed',String(large));
-      viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
-      viewport.scrollTop = (viewport.scrollHeight - viewport.clientHeight) / 2;
-    }
-    function setSize(w:number,h:number) {
-      picture.style.setProperty('--ratio',String(w/h));
-      picture.style.setProperty('--natural',w+'px');
-    }
     function showPage(index:number) {
       const art = artworks[active];
       const length = art.pages?.length || 1;
@@ -211,41 +193,19 @@ export const gallery = {
       const item = art.pages?.[page] ?? art;
       pages.hidden = length===1;
       pages.querySelector('span')!.textContent = (page+1)+' / '+length;
-      image.alt = description()+(length>1?' · '+(page+1):'');
-      if (item===art) preview(image,active);
-      else { image.removeAttribute('srcset'); image.src=item.preview; }
-      picture.replaceChildren(image);
-      setSize(item.width,item.height);
-      setZoom(false);
-      const full=original(item.src);
-      const selected=page;
-      void full.decode().then(()=>{
-        if(signal.aborted || !detail.open || artworks[active]!==art || page!==selected)return;
-        full.alt=image.alt;
-        if(replaceImage) full.dataset.editArt=art.id;
-        picture.replaceChildren(full);
-        setSize(full.naturalWidth,full.naturalHeight);
-      },()=>{ originals.delete(item.src); });
+      const alt = description()+(length>1?' · '+(page+1):'');
+      const thumb = item===art ? thumbs[active].currentSrc || item.preview : item.preview;
+      void viewer.show(thumb, original(item.src), item.width, item.height, alt)
+        .catch(()=>{ originals.delete(item.src); });
     }
     function openPicture() {
       const art = artworks[active];
-      if (art.url) picture.href = art.url;
-      else picture.removeAttribute('href');
       credits.forEach((el,i)=>el.hidden=i!==active);
-      if (replaceImage) image.dataset.editArt = art.id;
-      if (replaceImage) detail.show();
-      else detail.showModal();
+      viewer.open(art.id);
       showPage(0);
-      if (!reduced) picture.animate(
-        [{transform:'scale(.9)',opacity:.45},{transform:'scale(1)',opacity:1}],
-        {duration:420,easing:'cubic-bezier(.16,.74,.22,1)'}
-      );
     }
     pages.querySelectorAll<HTMLButtonElement>('[data-page-step]').forEach(b=>
       b.addEventListener('click',()=>showPage(page+Number(b.dataset.pageStep)),{signal}));
-    zoom.addEventListener('click',()=>setZoom(!viewport.classList.contains('enlarged')),{signal});
-    find('[data-leave]').addEventListener('click',()=>detail.close(),{signal});
-    viewport.addEventListener('click',event=>{ if(event.target===viewport) detail.close(); },{signal});
     guide.addEventListener('click',()=>{
       if(plan.open){plan.close();return;}
       note.open=false;
@@ -316,7 +276,7 @@ export const gallery = {
       const step=event.key==='ArrowLeft'?-1:event.key==='ArrowRight'?1:0;
       if(detail.open) {
         if(step && !pages.hidden) {event.preventDefault();showPage(page+step);}
-        if(replaceImage && event.key==='Escape')detail.close();
+        if(event.key==='Escape') { event.preventDefault();detail.close(); }
         return;
       }
       if(busy() || room.hasAttribute('data-reading'))return;
@@ -341,7 +301,10 @@ export const gallery = {
     },{passive:false,signal});
     fallback.addEventListener('click',()=>{
       if (replaceImage) replaceImage(artworks[active].id);
-      else if (!visitArtist(active)) openPicture();
+      else {
+        if (!museum && room.dataset.mode!=='flat') {pendingFocus=true;pendingArea=undefined;}
+        openPicture();
+      }
     },{signal});
     display(active,true);
     if (restored>=0 && saved?.detailPage!==undefined) {

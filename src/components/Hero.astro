@@ -4,6 +4,7 @@ import Editable from './Editable.astro';
 import Picture from './Picture.astro';
 import type { PictureKey } from '../data/pictures';
 import { artistProfile } from '../data/site';
+import { pictureLink } from '../data/collection';
 
 interface Props {
   title: string;
@@ -27,8 +28,7 @@ const isArt = picture !== 'serviceHero';
     </div>
     <p class="c-hero__description"><Editable field={Astro.props.descriptionField ?? `hero.${picture}.description`} text={description} /></p>
   </div>
-  <a class="hero-illustration" href={isArt ? artistProfile.url : '/book/'}
-    target={isArt ? '_blank' : undefined} rel={isArt ? 'noopener noreferrer' : undefined}>
+  <a class="hero-illustration" {...isArt ? pictureLink(picture, Astro.locals) : {href:'/book/'}}>
     <Picture name={picture} class="c-hero__image" alt={isArt ? artistProfile.name : subtitle} width={width} height={height} sizes="(max-width: 767px) 85px, 155px" />
   </a>
 </section>

@@ -1,10 +1,12 @@
 ---
 import Editable from './Editable.astro';
+import ArtDetail from './ArtDetail.astro';
 import TextHover from './TextHover.astro';
 import Picture from './Picture.astro';
 import { arrowSrc } from '../data/icons';
 import { navigation, dispatchLinks, archiveLinks, site, artistProfile } from '../data/site';
 import type { PictureKey } from '../data/pictures';
+import { pictureLink } from '../data/collection';
 
 interface Props {
   feature: { href: string; label: string; picture: PictureKey; width: number; height: number };
@@ -12,10 +14,10 @@ interface Props {
 const { feature } = Astro.props;
 const isArt = feature.picture !== 'serviceHero';
 ---
+{!Astro.locals.editing && <ArtDetail />}
 <footer class="l-footer" data-feature="on">
   <div class="l-footer__feature">
-    <a href={isArt ? artistProfile.url : feature.href}
-      target={isArt ? '_blank' : undefined} rel={isArt ? 'noopener noreferrer' : undefined}>
+    <a {...isArt ? pictureLink(feature.picture, Astro.locals) : {href:feature.href}}>
       <Picture name={feature.picture} class="l-footer__image" alt={isArt ? artistProfile.name : feature.label} loading="lazy" sizes="180px"
         width={feature.width} height={feature.height} />
     </a>

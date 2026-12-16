@@ -1,7 +1,7 @@
 import { readMuseum } from '../../dev/collection.mjs';
 import { artworks, paintings } from './works';
 import type { Edits } from './edits';
-import type { PictureKey } from './pictures';
+import { pictureSrc, type PictureKey } from './pictures';
 
 export interface ArtPage {
   src: string;
@@ -24,6 +24,25 @@ export interface Artwork extends RecordData {
   field: string;
   picture?: PictureKey;
   href: string;
+}
+
+export function artLink(work: Artwork) {
+  return {
+    href: work.src,
+    'data-no-swup': '',
+    'aria-haspopup': 'dialog' as const,
+    'data-view-art': work.artist,
+    'data-profile': work.url,
+    'data-width': work.width,
+    'data-height': work.height,
+  };
+}
+
+export function pictureLink(name: PictureKey, locals: App.Locals) {
+  if (locals.editing) return {};
+  const src = pictureSrc(name, locals.edits.pictures);
+  const work = locals.collection.find(item => item.preview === src || item.src === src);
+  return work ? artLink(work) : { href: src, 'data-no-swup': '', 'data-view-art': '' };
 }
 
 interface MuseumData {

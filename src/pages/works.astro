@@ -6,6 +6,7 @@ import Picture from '../components/Picture.astro';
 import Contact from '../components/Contact.astro';
 import Footer from '../components/Footer.astro';
 import { additionalCovers } from '../data/works';
+import { artLink } from '../data/collection';
 import { previewAttrs } from '../data/responsive';
 import { exhibitionAreas } from '../scripts/webgl/museum-plan';
 import { arrowSrc } from '../data/icons';
@@ -44,7 +45,7 @@ const room = (index: number) => edits.fields['gallery.residence.' + index]?.text
             const external = work.url ? { target: '_blank', rel: 'noopener noreferrer' } : {};
             return (
               <li class="p-works-list__item">
-                <a class="p-works-list__link" href={work.url || work.href} {...external}>
+                <a class="p-works-list__link" {...editing ? {} : artLink(work)}>
                   <img class="art-index-cover" src={cover} data-picture={editing ? slot : undefined} alt={work.title}
                     {...editing ? {} : previewAttrs(cover, '(max-width: 480px) min(90vw, 256px), (max-width: 1050px) 46vw, 31vw')}
                     width={work.width} height={work.height} loading="lazy" decoding="async" />

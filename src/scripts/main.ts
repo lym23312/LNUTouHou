@@ -10,11 +10,13 @@ import { routes } from './routes';
 import { printMotion } from './print-motion';
 import { restoreScroll, setupPageHistory } from './page-history';
 import { gallery } from './pages/gallery';
+import { setupPrints } from './art-detail';
 
 let stopScroll: (() => void) | null = null;
 let stopTitles: (() => void) | null = null;
 let stopPrint: (() => void) | undefined;
 let stopMenu: (() => void) | undefined;
+let stopPrints: (() => void) | undefined;
 let route = '';
 
 const enterPage = () => {
@@ -32,12 +34,14 @@ const enterPage = () => {
   stopTitles = animateTitles(container, ready);
   revealTexts(container, ready);
   stopPrint = printMotion(container);
+  stopPrints = setupPrints(container);
   route = container.dataset.swupRoute ?? '';
   routes[route]?.enter();
   restoreScroll(container);
 };
 
 const leavePage = () => {
+  stopPrints?.();
   stopMenu?.();
   stopPrint?.();
   stopPrint = undefined;

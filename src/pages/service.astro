@@ -8,6 +8,7 @@ import Picture from '../components/Picture.astro';
 import Footer from '../components/Footer.astro';
 import { arrowSrc } from '../data/icons';
 import { artistProfile } from '../data/site';
+import { pictureLink } from '../data/collection';
 import essays from '../data/essays.json';
 
 const { fields } = Astro.locals.edits;
@@ -29,12 +30,13 @@ const selections = excerpts.map(({ slug, picture, count }) => {
   <Hero title="书摘" subtitle={title} subtitleField="book.title" description={author} descriptionField="book.author" picture="serviceHero" width={310} height={406} />
 
   <div class="p-service-capabilities">
-    <a class="p-service-capabilities__visual" href={artistProfile.url}
-      aria-label={artistProfile.name} target="_blank" rel="noopener noreferrer">
+    <div class="p-service-capabilities__visual">
       {selections.map(({ picture }) => (
-        <Picture name={picture} class="p-service-capabilities__visual-image" width={264} height={346} loading="lazy" sizes="264px" />
+        <a {...pictureLink(picture, Astro.locals)}>
+          <Picture name={picture} class="p-service-capabilities__visual-image" alt={artistProfile.name} width={264} height={346} loading="lazy" sizes="264px" />
+        </a>
       ))}
-    </a>
+    </div>
     <div class="p-service-capabilities__list">
       {selections.map(({ slug, title, section, date, paragraphs, href, picture }) => (
         <section class="p-service-capabilities__item">
@@ -62,7 +64,7 @@ const selections = excerpts.map(({ slug, picture, count }) => {
               </a>
             </div>
           </div>
-          <a class="excerpt-art" href={artistProfile.url} target="_blank" rel="noopener noreferrer">
+          <a class="excerpt-art" {...pictureLink(picture, Astro.locals)}>
             <Picture name={picture} class="p-service-capabilities__image" alt={artistProfile.name} width={264} height={346} loading="lazy" sizes="264px" />
           </a>
         </section>

@@ -1,0 +1,36 @@
+---
+import Editable from './Editable.astro';
+import type { Artwork } from '../data/collection';
+
+interface Props { works?: Artwork[] }
+const { works } = Astro.props;
+const { editing } = Astro.locals;
+---
+<dialog class="art-detail" aria-label="原作细览" data-lenis-prevent>
+  <div class="art-detail-scroll">
+    <button class="art-detail-picture" type="button" aria-label={editing ? '替换画作' : '缩放原作'}>
+      <img alt="" draggable="false" />
+    </button>
+  </div>
+  <div class="art-detail-footer">
+    <div class="art-record">
+      {works ? works.map((art,i) => (
+        <a class="art-detail-credit" href={art.url || undefined} target="_blank" rel="noopener noreferrer" hidden={i!==0}>
+          <Editable field={art.field + '.role'} text={art.artist} single />
+        </a>
+      )) : <a class="art-detail-credit" target="_blank" rel="noopener noreferrer"></a>}
+    </div>
+    <div class="art-detail-tools">
+      {works && <div class="art-pages" hidden>
+        <button type="button" aria-label="上一张" data-page-step="-1">←</button>
+        <span aria-live="polite"></span>
+        <button type="button" aria-label="下一张" data-page-step="1">→</button>
+      </div>}
+      <button type="button" data-zoom aria-pressed="false">
+        <span><Editable field="gallery.zoom" text="放大" single /></span>
+        <span><Editable field="gallery.fit" text="适应窗口" single /></span>
+      </button>
+      <button type="button" data-leave autofocus aria-label="关闭">×</button>
+    </div>
+  </div>
+</dialog>

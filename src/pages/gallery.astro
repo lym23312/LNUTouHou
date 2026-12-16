@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import Editable from '../components/Editable.astro';
 import { site } from '../data/site';
 import HousePlan from '../components/HousePlan.astro';
+import ArtDetail from '../components/ArtDetail.astro';
 import Picture from '../components/Picture.astro';
 import CollectionEditor from '../components/CollectionEditor.astro';
 import { pictureNumber } from '../data/pictures';
@@ -44,7 +45,7 @@ const records = editing ? works : works.map(({ id, artist, src, preview, url, wi
     {!editing && <a class="journal-link" href="/book/" data-journal-link>《{bookTitle}》目录</a>}
     <div class="art-stage">
       <canvas class="museum-space" tabindex="0" aria-label="山中旧宅艺术馆。拖动环视，WASD 移动，方向键切换画作，回车细看。"></canvas>
-      <button type="button" class="art-flat">
+      <button type="button" class="art-flat" aria-haspopup="dialog">
         <img src={works[first].preview} {...preview(first)} fetchpriority="high" decoding="async"
           alt={`${works[first].artist} · 第 ${first+1} 幅`} draggable="false" />
       </button>
@@ -97,34 +98,7 @@ const records = editing ? works : works.map(({ id, artist, src, preview, url, wi
         <button type="button" data-delta="1" aria-label="下一幅">→</button>
       </div>
     </div>
-    <dialog class="art-detail" aria-label="原作细览" data-lenis-prevent>
-      <div class="art-detail-scroll">
-        <a class="art-detail-picture" href={works[0].url || undefined} target="_blank" rel="noopener noreferrer">
-          <img alt="" draggable="false" />
-        </a>
-      </div>
-      <div class="art-detail-footer">
-        <div class="art-record">
-          {works.map((art,i)=>(
-            <a class="art-detail-credit" href={art.url || undefined} target="_blank" rel="noopener noreferrer" hidden={i!==0}>
-              <Editable field={art.field + '.role'} text={art.artist} single />
-            </a>
-          ))}
-        </div>
-        <div class="art-detail-tools">
-          <div class="art-pages" hidden>
-            <button type="button" aria-label="上一张" data-page-step="-1">←</button>
-            <span aria-live="polite"></span>
-            <button type="button" aria-label="下一张" data-page-step="1">→</button>
-          </div>
-          <button type="button" data-zoom aria-pressed="false">
-            <span><Editable field="gallery.zoom" text="放大" single /></span>
-            <span><Editable field="gallery.fit" text="适应窗口" single /></span>
-          </button>
-          <button type="button" data-leave autofocus aria-label="关闭">×</button>
-        </div>
-      </div>
-    </dialog>
+    <ArtDetail works={works} />
     <noscript><a href="/works/">画展目录</a></noscript>
   </section>
   {editing && <CollectionEditor />}

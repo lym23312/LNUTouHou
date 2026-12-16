@@ -26,6 +26,8 @@ function renderedAssets(out) {
         if (attr('data-picture')==='85') memo=attr('src').split(/[?#]/,1)[0];
         preview(attr('src'));
         preview(attr('data-src'));
+      } else if (node.tagName==='a' && attr('data-view-art')!==undefined) {
+        images.add(attr('href').split(/[?#]/,1)[0]);
       } else if (node.tagName==='video') {
         preview(attr('poster'));
       } else if (node.tagName==='div' && attr('id')==='swup' && attr('data-swup-route')==='about') {
