@@ -64,7 +64,7 @@ export const mounts = [
   {x:main.east,z:-3.56,angle:Math.PI/2,area:0},
   {x:main.east,z:2.28,angle:Math.PI/2,area:0},
   {x:.6,z:main.south,angle:Math.PI,area:0},
-  {x:main.east,z:-1.4,angle:Math.PI/2,area:1},
+  {x:main.east,z:-2.28,angle:Math.PI/2,area:1},
   {x:5.53,z:main.south,angle:Math.PI,area:1},
   {x:-8.52,z:study.south,angle:Math.PI,area:2},
   {x:-13.70,z:study.south,angle:Math.PI,area:2},
