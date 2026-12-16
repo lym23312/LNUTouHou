@@ -8,6 +8,7 @@ import { fieldStyle } from '../data/edits';
 import { site } from '../data/site';
 import { homeWorks as entries } from '../data/works';
 import { pictures, pictureSrc } from '../data/pictures';
+import { previewAttrs } from '../data/responsive';
 
 const { editing, edits } = Astro.locals;
 const featured = Astro.locals.exhibition;
@@ -33,10 +34,22 @@ const slides = homeWorks.map((work,i) => {
     href: work.href, profile: art?.url || undefined,
   };
 });
+const covers = slides.map(({image}, i) => {
+  const src = pictureSrc(image, edits.pictures);
+  const { srcset, sizes } = editing ? {} : previewAttrs(src);
+  const eager = editing || i < 2 || i === slides.length - 1;
+  const { w, h } = pictures[image];
+  const width = featured[i]?.width ?? (image === 'work23' ? 732 : w);
+  const height = featured[i]?.height ?? (image === 'work23' ? 1024 : h);
+  return {
+    width, height,
+    attrs: eager ? { src, srcset, sizes } : { 'data-src': src, 'data-srcset': srcset, sizes },
+  };
+});
 ---
 <Layout route="index" homeIntro>
   <div class="p-home">
-    <section class="p-home-mv" data-intro="pending" data-print>
+    <section class="p-home-mv" data-print>
       <Impression word={templateTitle} wordField="home.title" mark="東方" markField="home.mark" mirrorWord />
       <div class="p-home-mv__inner">
         <div class="p-home-mv__contents">
@@ -52,13 +65,13 @@ const slides = homeWorks.map((work,i) => {
       </div>
       <div class="p-home-mv__slider" id="webgl" data-works={JSON.stringify(slides)}>
         <div class="p-home-mv__tiles" aria-hidden="true"></div>
-        <nav class="home-prints" aria-label="首页作品">
+        <nav class="home-prints" aria-label="首页作品" style={{'--first-aspect': covers[0].width / covers[0].height}}>
           {slides.map((slide, i) => (
             <Entry href={editing ? undefined : slide.profile ?? slide.href}
               target={!editing && slide.profile ? '_blank' : undefined}
               rel={!editing && slide.profile ? 'noopener noreferrer' : undefined}
               aria-label={slide.profile ? slide.title : `${slide.title} · ${slide.role}`}>
-              <img src={pictureSrc(slide.image, edits.pictures)} alt={slide.title}
+              <img {...covers[i].attrs} width={covers[i].width} height={covers[i].height} alt={slide.title}
                 data-picture={editing ? pictures[slide.image].n : undefined} fetchpriority={i === 0 ? 'high' : 'auto'} />
             </Entry>
           ))}
@@ -70,7 +83,7 @@ const slides = homeWorks.map((work,i) => {
             class:list={[{'reel-art': !!featured[i]}]}
             aria-label={editing ? undefined : featured[i] ? `艺术馆 · ${slides[i].title}` : slides[i].title}>
             <small><Editable field={work.numberField} text={slides[i].number} single /></small>
-            <img src={pictureSrc(work.picture, edits.pictures)} alt="" draggable="false"
+            <img {...covers[i].attrs} alt="" draggable="false"
               data-picture={editing ? pictures[work.picture].n : undefined} />
             {!featured[i] && <Editable field={work.titleField} text={work.title} class="reel-title" single />}
           </Entry>

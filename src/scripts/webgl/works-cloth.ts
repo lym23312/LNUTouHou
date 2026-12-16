@@ -11,6 +11,7 @@ import {
 } from 'three';
 import { gsap } from '../gsap';
 import { remPx } from '../env';
+import { textureAspect, textureFromPicture } from './picture-texture';
 
 const PLANE = { width: 360, segments: 32 };
 const POINTER_EASE = 0.1;
@@ -148,30 +149,34 @@ export const startWorksCloth = () => {
   };
 
   const fitPlane = () => {
-    const image = uniforms.uTexture.value?.image as HTMLImageElement | undefined;
-    if (!image) return;
-    const ratio = image.naturalWidth / image.naturalHeight;
+    const texture = uniforms.uTexture.value;
+    if (!texture) return;
+    const ratio = textureAspect(texture);
     const width = Math.min(PLANE.width * remPx(), window.innerHeight * .75 * ratio);
     const height = width / ratio;
     mesh.scale.set(width, height, 1);
     uniforms.uSize.value.set(width, height);
   };
-  const show = (link: HTMLAnchorElement) => {
+  let visibleLink: HTMLAnchorElement | undefined;
+  const show = async (link: HTMLAnchorElement) => {
     const cover = link.querySelector('img')!;
-    if (!cover.complete || !cover.naturalWidth) return;
+    visibleLink = link;
+    const texture = await textureFromPicture(cover).catch(() => null);
+    if (!texture) return;
+    if (visibleLink !== link) return texture.dispose();
     if (uniforms.uAlpha.value === 0) {
       Object.assign(lead, pointer);
       Object.assign(trail, { midX: pointer.x, midY: pointer.y, ...pointer });
       gsap.fromTo(uniforms.uReveal, { value: 0 }, { value: 1, duration: ENTER.duration, ease: ENTER.ease, overwrite: true });
     }
     uniforms.uTexture.value?.dispose();
-    uniforms.uTexture.value = new Texture(cover);
-    uniforms.uTexture.value.needsUpdate = true;
+    uniforms.uTexture.value = texture;
     fitPlane();
     gsap.to(uniforms.uAlpha, { value: SHOW.opacity, duration: SHOW.duration, ease: SHOW.ease, overwrite: true });
   };
 
   const hide = () => {
+    visibleLink = undefined;
     gsap.to(uniforms.uAlpha, {
       value: 0, duration: SHOW.duration, ease: SHOW.ease, overwrite: true,
       onComplete: () => renderer.clear(),
@@ -219,6 +224,7 @@ export const startWorksCloth = () => {
   gsap.ticker.add(tick);
 
   return () => {
+    visibleLink = undefined;
     gsap.ticker.remove(tick);
     gsap.killTweensOf([uniforms.uAlpha, uniforms.uReveal]);
     window.removeEventListener('pointermove', onPointerMove);

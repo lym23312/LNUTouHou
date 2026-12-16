@@ -42,11 +42,12 @@ const terrainVertex=`
     gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
   }`;
 
-function cloudField() {
+async function cloudField(pause:()=>Promise<void>) {
   const n=64;
   const field=new Uint8Array(n**3);
   let seed=371;
   for(const size of [4,8,16,32]){
+    await pause();
     const lattice=Float32Array.from({length:size**3},()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296));
     const stride=n/size;
     const offsets=Array.from({length:n},(_,i)=>{
@@ -75,7 +76,7 @@ function cloudField() {
   return texture;
 }
 
-function highlands(group:T.Group,sky:Sky) {
+function highlands(group:T.Group,sky:Sky,field:T.Data3DTexture) {
   const xyz:number[]=[],uv:number[]=[],faces:number[]=[];
   const steps=1024,rows=4;
   const ridges=[
@@ -118,7 +119,6 @@ function highlands(group:T.Group,sky:Sky) {
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   geo.setIndex(faces);
   geo.computeVertexNormals();
-  const field=cloudField();
   const mat=new T.ShaderMaterial({
     side:T.DoubleSide,uniforms:{...sky,field:{value:field}},
     vertexShader:terrainVertex,
@@ -439,17 +439,22 @@ function flock(group:T.Group,sky:Sky) {
   group.add(birds);
 }
 
-export function landscape(scene:T.Scene,sunDirection:T.Vector3) {
+export async function landscape(scene:T.Scene,sunDirection:T.Vector3,pause:()=>Promise<void>) {
   let seed=51427;
   const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
   const world={sun:{value:sunDirection},time:{value:0}};
   const group=new T.Group();
   group.userData.exterior=true;
-  highlands(group,world);
+  const field=await cloudField(pause);
+  await pause();
+  highlands(group,world,field);
+  scene.add(group);
+  await pause();
   const banks=headwall(group,world);
   const shore=ravine(group,world);
-  plantForest(group,world,random,banks,shore);
+  const forest=new T.Group();
+  await plantForest(forest,world,random,banks,shore,pause);
+  group.add(forest);
   flock(group,world);
-  scene.add(group);
   return (time:number)=>{world.time.value=time;};
 }

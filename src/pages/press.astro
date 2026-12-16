@@ -8,6 +8,7 @@ import Footer from '../components/Footer.astro';
 import { arrowSrc } from '../data/icons';
 import { site, hdcLinks } from '../data/site';
 import { getCollection } from '../data/collection';
+import { previewAttrs } from '../data/responsive';
 
 const { edits, editing } = Astro.locals;
 const { fields } = edits;
@@ -48,6 +49,7 @@ for (const work of paintings) {
                     rel={!editing && work.url ? 'noopener noreferrer' : undefined}
                     data-edit-link={editing ? '' : undefined}>
                     <img src={work.preview} alt={work.title} width={work.width} height={work.height}
+                      {...previewAttrs(work.preview, '(max-width: 767px) 44vw, (max-width: 1080px) 24vw, 18vw')}
                       loading="lazy" decoding="async" />
                   </a>
                 </li>

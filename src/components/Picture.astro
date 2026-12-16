@@ -1,5 +1,6 @@
 ---
 import { pictures, pictureSrc, type PictureKey } from '../data/pictures';
+import { previewAttrs } from '../data/responsive';
 
 interface Props {
   name: PictureKey;
@@ -8,15 +9,20 @@ interface Props {
   width?: number;
   height?: number;
   lazy?: boolean;
+  loading?: 'lazy' | 'eager';
+  sizes?: string;
 }
 const { name, class: className, alt = '', width, height, lazy = false } = Astro.props;
 const picture = pictures[name];
 const src = pictureSrc(name, Astro.locals.edits.pictures);
+const responsive = Astro.locals.editing ? {} : previewAttrs(src, Astro.props.sizes);
 ---
 {
   lazy && !Astro.locals.editing ? (
-    <img class={className} data-src={src} alt={alt} width={width ?? picture.w} height={height ?? picture.h} data-picture={picture.n} />
+    <img class={className} data-src={src} data-srcset={responsive.srcset} sizes={responsive.sizes}
+      alt={alt} width={width ?? picture.w} height={height ?? picture.h} data-picture={picture.n} />
   ) : (
-    <img class={className} src={src} alt={alt} width={width ?? picture.w} height={height ?? picture.h} decoding="async" data-picture={picture.n} />
+    <img class={className} src={src} {...responsive} alt={alt} width={width ?? picture.w} height={height ?? picture.h}
+      loading={Astro.locals.editing ? undefined : Astro.props.loading} decoding="async" data-picture={picture.n} />
   )
 }

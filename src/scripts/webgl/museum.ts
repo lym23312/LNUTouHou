@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { buildMuseum, refreshPlaque } from './museum-room';
+import { buildMuseum, nextFrame, refreshPlaque } from './museum-room';
 import { landscapeFar, lightAssets } from './museum-light';
 import { height, upper } from './museum-plan';
 import { areaAt, cameraPath, hiddenBehindWall, nearestFloor, stairExit, views, walkStep, type Pose } from './museum-paths';
@@ -12,6 +12,7 @@ interface Visit {
   room: HTMLElement;
   stage: HTMLElement;
   index: number;
+  original: (src:string)=>HTMLImageElement;
   show: (index: number, keepView?:boolean) => void;
   inspect: () => void;
   visitArtist: (index:number) => boolean;
@@ -30,7 +31,7 @@ const { damp, clamp, degToRad, radToDeg } = T.MathUtils;
 const shortest = (a: number) => atan2(sin(a),cos(a));
 const eye = 1.54;
 
-export async function enterMuseum({room, stage, index, show, inspect, visitArtist, replace, onArea, onVisit, startArea, resume, replacePicture, busy, routeSignal}: Visit) {
+export async function enterMuseum({room, stage, index, original, show, inspect, visitArtist, replace, onArea, onVisit, startArea, resume, replacePicture, busy, routeSignal}: Visit) {
   const canvas = stage.querySelector<HTMLCanvasElement>('canvas')!;
   const thumbs = Array.from(room.querySelectorAll<HTMLImageElement>('.art-rail img'));
   const cover = room.querySelector<HTMLImageElement>('[data-journal-cover]')!;
@@ -39,27 +40,29 @@ export async function enterMuseum({room, stage, index, show, inspect, visitArtis
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
     return null;
   }
-  const loadedAssets=lightAssets();
-  const assets=await Promise.all([loadedAssets,cover.decode(),...thumbs.map(image=>image.decode())])
-    .then(([textures])=>textures,error=>{
-      void loadedAssets.then(textures=>textures.dispose(),()=>{});
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-      throw error;
-    });
-  if(routeSignal.aborted) {
-    assets.dispose();
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return null;
-  }
   const renderer = new T.WebGLRenderer({canvas, context:gl});
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(57,1,.075,landscapeFar);
   const captions=Array.from(room.querySelectorAll<HTMLElement>('.art-base [data-caption]'));
   const controller = new AbortController();
   const { signal } = controller;
+  routeSignal.addEventListener('abort',()=>controller.abort(),{once:true});
   const source=room.querySelector<HTMLImageElement>('.memo-source img')!;
-  const {frames,plaques,surfaces,papers,memo,stations,dust,floor,sun,exterior,disposeEnvironment} =
-    buildMuseum(scene,thumbs,captions,renderer,assets,signal,source,cover);
+  const pose={...(resume?.pose ?? views[startArea])};
+  const entryArea=areaAt(pose);
+  cover.loading='eager';
+  if(entryArea===9)source.loading='eager';
+  const assets=lightAssets(signal);
+  const finishes=assets.interior();
+  const {frames,textures:previews,plaques,surfaces,papers,memo,stations,dust,floor,sun,exterior,
+    surroundings,refineLighting,disposeEnvironment} =
+    await buildMuseum(scene,thumbs,captions,renderer,assets,signal,source,cover).catch(error=>{
+      controller.abort();
+      assets.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      throw error;
+    });
   const labels = replace && new MutationObserver(changes=>{
     const updated = new Set(changes.map(entry=>(entry.target instanceof Element ? entry.target : entry.target.parentElement)?.closest('[data-caption],.art-number b')));
     const numbers = room.querySelectorAll('.art-number b');
@@ -68,7 +71,8 @@ export async function enterMuseum({room, stage, index, show, inspect, visitArtis
     });
   });
   labels?.observe(room.querySelector('.art-base')!,{subtree:true,characterData:true,childList:true,attributes:true,attributeFilter:['style']});
-  const exhibits = [...frames, ...plaques, ...surfaces, ...papers, memo];
+  const exhibits = surfaces;
+  exhibits.push(...frames,...plaques,...papers,memo);
   const film=cameraFilm(renderer,scene,camera,sun);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const keys = new Set<string>();
@@ -77,15 +81,13 @@ export async function enterMuseum({room, stage, index, show, inspect, visitArtis
   const desired = new T.Vector2();
   const cursor = new T.Vector2();
   const originals = new Map<number,T.Texture>();
-  const previews = frames.map(mesh=>mesh.material.map);
-  const loader = new T.TextureLoader();
+  let textureTimer=0;
   const stick = room.querySelector<HTMLElement>('[data-stick]')!;
   let targetStick: number | null = null;
   let walking = true, disposed = false;
   let selected = index;
   let sway = 0, step = 0;
   let raf = 0, last = 0;
-  const pose={...(resume?.pose ?? views[startArea])};
   let reading=false;
   let normalFov=55;
   let yawGoal=pose.yaw, pitchGoal=pose.pitch;
@@ -101,6 +103,7 @@ export async function enterMuseum({room, stage, index, show, inspect, visitArtis
   const rays = new T.Vector2();
 
   function updateTextures(i: number) {
+    clearTimeout(textureTimer);
     for(const [key,tex] of originals) {
       const steps = Math.abs(key-i);
       if (min(steps,frames.length-steps) > 1) {
@@ -110,17 +113,20 @@ export async function enterMuseum({room, stage, index, show, inspect, visitArtis
       }
     }
     if (originals.has(i)) return;
-    const tex = loader.load(thumbs[i].dataset.original!, loaded => {
-      if (disposed || originals.get(i) !== loaded) {loaded.dispose();return;}
-      frames[i].material.map = loaded;
+    textureTimer=window.setTimeout(async()=>{
+      if (signal.aborted || selected!==i) return;
+      const image=original(thumbs[i].dataset.original!);
+      try { await image.decode(); }
+      catch { return; }
+      if (signal.aborted || selected!==i || originals.has(i))return;
+      const tex=new T.Texture(image);
+      tex.colorSpace=T.SRGBColorSpace;
+      tex.anisotropy=min(8,renderer.capabilities.getMaxAnisotropy());
+      tex.needsUpdate=true;
+      originals.set(i,tex);
+      frames[i].material.map=tex;
       floor.forceUpdate=true;
-    },undefined,()=>{
-      if (originals.get(i)===tex) originals.delete(i);
-      tex.dispose();
-    });
-    tex.colorSpace=T.SRGBColorSpace;
-    tex.anisotropy=min(8,renderer.capabilities.getMaxAnisotropy());
-    originals.set(i,tex);
+    },180);
   }
 
   let stageWidth=0,stageHeight=0;
@@ -466,7 +472,7 @@ export async function enterMuseum({room, stage, index, show, inspect, visitArtis
   stageSize.observe(stage);
   const observer=new IntersectionObserver(([entry])=>{focused=entry.isIntersecting;});
   observer.observe(canvas);
-  function releaseGraphics() {
+  function releaseGraphics(contextLost?:Event) {
     const resources = new Set<{dispose:()=>void}>([...previews,...originals.values()]);
     scene.traverse(item=>{
       if (item.geometry) resources.add(item.geometry);
@@ -481,10 +487,45 @@ export async function enterMuseum({room, stage, index, show, inspect, visitArtis
     sun.shadow.dispose();
     disposeEnvironment();
     assets.dispose();
+    if(contextLost) for(const preview of previews)resources.delete(preview);
     resources.forEach(r=>r.dispose());
   }
   canvas.addEventListener('webglcontextlost',releaseGraphics,{signal});
+  const outside=entryArea===8 || entryArea>=12;
+  const details=(async()=>{
+    if(!outside) await nextFrame(signal);
+    source.loading='eager';
+    await surroundings();
+  })().catch(error=>{
+    if(!signal.aborted)console.warn('室外景物未能载入。',error);
+  });
+  if(outside) await details;
+  if(signal.aborted) {
+    dispose();
+    return null;
+  }
   draw(performance.now());
+  void nextFrame(signal).then(async()=>{
+    await Promise.all([finishes,details,assets.horizon()]);
+    await nextFrame(signal);
+    if(!gl.isContextLost())refineLighting();
+  }).catch(error=>{
+    if(!signal.aborted)console.warn('展厅环境光未能更新。',error);
+  });
+
+  function dispose(){
+    disposed=true;
+    release();
+    controller.abort();
+    clearTimeout(textureTimer);
+    cancelAnimationFrame(raf);
+    observer.disconnect();
+    stageSize.disconnect();
+    labels?.disconnect();
+    releaseGraphics();
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
 
   return {
     position:():MuseumPosition|undefined=>route ? undefined : {pose:{...pose},reading,walking},
@@ -496,17 +537,6 @@ export async function enterMuseum({room, stage, index, show, inspect, visitArtis
       } else visit(stations[selected].area);
     },
     visit,
-    dispose(){
-      disposed=true;
-      release();
-      controller.abort();
-      cancelAnimationFrame(raf);
-      observer.disconnect();
-      stageSize.disconnect();
-      labels?.disconnect();
-      releaseGraphics();
-      renderer.dispose();
-      renderer.forceContextLoss();
-    },
+    dispose,
   };
 }

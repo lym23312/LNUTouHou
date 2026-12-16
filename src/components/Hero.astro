@@ -29,7 +29,7 @@ const isArt = picture !== 'serviceHero';
   </div>
   <a class="hero-illustration" href={isArt ? artistProfile.url : '/book/'}
     target={isArt ? '_blank' : undefined} rel={isArt ? 'noopener noreferrer' : undefined}>
-    <Picture name={picture} class="c-hero__image" alt={isArt ? artistProfile.name : subtitle} width={width} height={height} />
+    <Picture name={picture} class="c-hero__image" alt={isArt ? artistProfile.name : subtitle} width={width} height={height} sizes="(max-width: 767px) 85px, 155px" />
   </a>
 </section>
 

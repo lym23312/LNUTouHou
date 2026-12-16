@@ -8,6 +8,7 @@ const PHONE_MEDIA_MARGIN = '50% 0px';
 let stopLayers: (() => void) | null = null;
 let stopPrinciples: (() => void) | null = null;
 let mediaObserver: IntersectionObserver | null = null;
+let layerObserver: IntersectionObserver | null = null;
 let dotsTrigger: ScrollTrigger | null = null;
 let parallax: gsap.core.Tween | null = null;
 let run = 0;
@@ -15,6 +16,7 @@ let run = 0;
 const startLayers = async () => {
   const id = run;
   const { startAboutLayers } = await import('../webgl/about-layers');
+  if (id !== run) return;
   const stop = await startAboutLayers();
   if (id !== run) {
     stop?.();
@@ -43,6 +45,7 @@ const watchPhoneMedia = () => {
         const poster = target.querySelector<HTMLImageElement>('.p-about-philosophy__principle-poster');
         if (!poster || poster.getAttribute('src')) return;
         poster.addEventListener('load', () => (poster.dataset.loaded = 'on'), { once: true });
+        if (poster.dataset.srcset) poster.srcset = poster.dataset.srcset;
         poster.src = poster.dataset.src ?? '';
       });
     },
@@ -81,11 +84,19 @@ const animateNuance = () => {
 
 export const about = {
   enter() {
-    startLayers();
+    const stack = document.querySelector('.p-about-introduction__layer')!;
+    layerObserver = new IntersectionObserver(([entry], observer) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      startLayers();
+    }, { rootMargin: '50% 0px' });
+    layerObserver.observe(stack);
     startPrinciples();
     animateNuance();
   },
   leave() {
+    layerObserver?.disconnect();
+    layerObserver = null;
     mediaObserver?.disconnect();
     mediaObserver = null;
     run += 1;

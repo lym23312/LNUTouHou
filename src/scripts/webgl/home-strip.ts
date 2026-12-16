@@ -12,6 +12,7 @@ import {
 } from 'three';
 import { gsap } from '../gsap';
 import { pictureNumber, pictureSrc, type PictureKey } from '../../data/pictures';
+import { textureAspect, textureFromPicture } from './picture-texture';
 
 interface Slide {
   title: string;
@@ -24,9 +25,6 @@ interface Slide {
 interface IntroOptions {
   initialSlide?: number;
   editing?: boolean;
-  onTitle?: () => void;
-  onStrip?: () => void;
-  onHeader?: () => void;
   revisit?: boolean;
 }
 
@@ -150,7 +148,7 @@ interface Tile {
   index: number;
 }
 
-export async function startHomeStrip(options: IntroOptions = {}) {
+export function startHomeStrip(options: IntroOptions = {}) {
   const host = document.getElementById('webgl');
   if (!host) return null;
   const editing = import.meta.env.DEV && options.editing;
@@ -169,7 +167,40 @@ export async function startHomeStrip(options: IntroOptions = {}) {
   const { signal } = inputs;
   const count = slides.length;
   const wrap = (i: number) => ((i % count) + count) % count;
+  const covers = Array.from(access.querySelectorAll('img'));
+  const previews = Array.from(reel.querySelectorAll('img'));
+  const pending = new Set(covers.filter(img => img.hasAttribute('src') && !img.complete));
+  let showing = false;
   let selected = -1;
+  function requestCover(index: number, priority: 'high' | 'auto' | 'low') {
+    const cover = covers[index];
+    if (!cover.dataset.src) {
+      if (pending.has(cover) && priority === 'high') cover.fetchPriority = 'high';
+      return;
+    }
+    pending.add(cover);
+    for (const img of [cover, previews[index]]) {
+      img.fetchPriority = priority;
+      if (img.dataset.srcset) img.srcset = img.dataset.srcset;
+      img.src = img.dataset.src!;
+      delete img.dataset.srcset;
+      delete img.dataset.src;
+    }
+  }
+  function loadNearby() {
+    for (let distance = 2; distance <= count / 2 && pending.size < 2; distance++) {
+      requestCover(wrap(selected + distance), 'low');
+      if (pending.size < 2) requestCover(wrap(selected - distance), 'low');
+    }
+  }
+  for (const cover of covers) {
+    const done = () => {
+      pending.delete(cover);
+      loadNearby();
+    };
+    cover.addEventListener('load', done, {signal});
+    cover.addEventListener('error', done, {signal});
+  }
   function describe(index: number) {
     if (selected === index) return;
     if (selected !== -1) {
@@ -178,6 +209,9 @@ export async function startHomeStrip(options: IntroOptions = {}) {
       if (editing) alternates[selected].hidden = true;
     }
     selected = index;
+    requestCover(index, 'high');
+    requestCover(wrap(index + 1), 'auto');
+    requestCover(wrap(index - 1), 'auto');
     const hasFocus = !editing && reel.contains(document.activeElement);
     entries.forEach((entry,i) => {
       const offset = wrap(i-index+Math.floor(count/2))-Math.floor(count/2);
@@ -200,10 +234,23 @@ export async function startHomeStrip(options: IntroOptions = {}) {
   const typing = (event:Event) => editing && event.target instanceof Element &&
     !!event.target.closest('[contenteditable], input, select, textarea, #edit-tools');
   const moveBy = (step: number) => go(wrap(selected + step));
-  let go = (index: number) => {
+  const scrollToCover = (index: number) => {
     access.children[index].scrollIntoView({block: 'nearest', inline: 'center', behavior: 'instant'});
-    describe(index);
   };
+  let selectNative = describe;
+  let go = (index: number) => {
+    scrollToCover(index);
+    selectNative(index);
+  };
+  access.addEventListener('scroll', () => {
+    if (showing) return;
+    const region = access.getBoundingClientRect();
+    const centers = [...access.children].map(el => {
+      const r = el.getBoundingClientRect();
+      return Math.abs(r.left + r.width / 2 - region.left - region.width / 2);
+    });
+    selectNative(centers.indexOf(Math.min(...centers)));
+  }, {signal});
   controls.forEach(button => button.addEventListener('click', () => moveBy(Number(button.dataset.homeStep)), {signal}));
   window.addEventListener('keydown', e => {
     if (e.altKey || e.metaKey || e.ctrlKey || e.isComposing || typing(e) || root.closest('[inert]')) return;
@@ -259,25 +306,13 @@ export async function startHomeStrip(options: IntroOptions = {}) {
   }
   const initial = wrap(options.initialSlide ?? 0);
   describe(0);
-  if (initial) describe(initial);
-  options.onTitle?.();
-  options.onHeader?.();
+  if (initial) go(initial);
+  loadNearby();
   const accessibleStrip = () => {
     root.setAttribute('data-still', '');
-    options.onStrip?.();
     if (editing) host.addEventListener('wheel',turn,{signal,passive:false});
     else window.addEventListener('wheel',turn,{signal,passive:false});
-    const first = access.querySelector('img')!;
-    if (first.complete) go(initial);
-    else first.addEventListener('load', () => go(initial), {once:true, signal});
-    access.addEventListener('scroll', () => {
-      const region = access.getBoundingClientRect();
-      const centers = [...access.children].map(el => {
-        const r = el.getBoundingClientRect();
-        return Math.abs(r.left + r.width / 2 - region.left - region.width / 2);
-      });
-      describe(centers.indexOf(Math.min(...centers)));
-    }, {signal});
+    go(initial);
     return () => inputs.abort();
   };
   if (reduce) return accessibleStrip();
@@ -287,16 +322,9 @@ export async function startHomeStrip(options: IntroOptions = {}) {
   } catch {
     return accessibleStrip();
   }
-  const textures: Texture[] = [];
-  try {
-    await Promise.all(slides.map(async (slide,i) => { textures[i] = await loader.loadAsync(pictureSrc(slide.image)); }));
-  } catch {
-    stage.renderer.dispose();
-    stage.renderer.domElement.remove();
-    textures.forEach(t => t.dispose());
-    return accessibleStrip();
-  }
-
+  const aspects = covers.map(img => Number(img.getAttribute('width')) / Number(img.getAttribute('height')));
+  const textures: (Texture | undefined)[] = [];
+  const failed = new Set<number>();
   const geometry = new PlaneGeometry(1, 1, 32, 1);
   const shared = {
     uBend: { value: 0 }, uBaseBend: { value: .34 }, uDepth: { value: 79 },
@@ -310,11 +338,13 @@ export async function startHomeStrip(options: IntroOptions = {}) {
   const motion = { intro: editing ? 0 : options.revisit ? .32 : 1 };
   const galleryTextures = new Map<PictureKey, Texture>();
   let slideTimer = 0;
-  function textureFor(i:number, texture:Texture) {
+  function textureFor(i:number, texture:Texture | undefined) {
     for (const tile of tiles) if(tile.index === i) {
+      tile.mesh.visible = !!texture;
+      if (!texture) continue;
       const uniforms = tile.mesh.material.uniforms;
       uniforms.uTex.value = texture;
-      uniforms.uImgAspect.value = texture.image.width / texture.image.height;
+      uniforms.uImgAspect.value = textureAspect(texture);
     }
   }
   function hover(i: number) {
@@ -351,7 +381,7 @@ export async function startHomeStrip(options: IntroOptions = {}) {
     const {width, height} = stage;
     const gap = Math.max(12, Math.min(28, width * .015));
     shared.uAreaWorld.value.set(0, width * .62);
-    const widths = textures.map(t => height * t.image.width / t.image.height);
+    const widths = aspects.map(aspect => height * aspect);
     const unit = widths.reduce((sum, w) => sum + w + gap, 0);
     const runs = Math.max(1, Math.ceil((2 * width + Math.max(...widths) * 2) / unit));
     period = runs * unit;
@@ -367,6 +397,7 @@ export async function startHomeStrip(options: IntroOptions = {}) {
           uHover: { value: 0 }, uZoom: { value: 1.025 } },
       });
       const mesh = new Mesh(geometry, material);
+      mesh.visible = !!textures[index];
       stage.scene.add(mesh);
       const link = document.createElement('a');
       if (editing) link.dataset.editPicture = String(pictureNumber(slides[index].image));
@@ -393,25 +424,52 @@ export async function startHomeStrip(options: IntroOptions = {}) {
     offset = tiles[selected].position;
     target = null;
   }
+  covers.forEach((cover, index) => {
+    const update = async () => {
+      const src = cover.currentSrc;
+      let texture: Texture;
+      try {
+        texture = await textureFromPicture(cover);
+      } catch {
+        if (!signal.aborted && cover.currentSrc === src) failed.add(index);
+        return;
+      }
+      if (signal.aborted || cover.currentSrc !== src) {
+        texture.dispose();
+        return;
+      }
+      failed.delete(index);
+      textures[index]?.dispose();
+      textures[index] = texture;
+      const aspect = textureAspect(texture);
+      if (!cover.srcset && aspects[index] !== aspect) {
+        aspects[index] = aspect;
+        if (tiles.length) layout();
+      } else {
+        textureFor(index, texture);
+      }
+    };
+    cover.addEventListener('load', update, {signal});
+    cover.addEventListener('error', () => failed.add(index), {signal});
+    if (cover.complete && cover.hasAttribute('src')) {
+      if (cover.naturalWidth) update();
+      else failed.add(index);
+    }
+  });
   layout();
-  if (editing) {
-    access.inert = true;
-    document.addEventListener('picture-saved', async event => {
-      const {id,src} = (event as CustomEvent<{id:string;src:string}>).detail;
-      const index = slides.findIndex(slide=>pictureNumber(slide.image)===Number(id));
-      if (index<0) return;
-      const next = await loader.loadAsync(src);
-      const cover = access.querySelectorAll('img')[index];
-      if (signal.aborted || cover.src !== next.image.src) {next.dispose();return;}
-      textures[index].dispose();
-      textures[index]=next;
-      speed=0;
-      layout();
-    }, {signal});
-  }
-  root.setAttribute('data-webgl', 'on');
   const round = (v:number) => v - Math.round(v / period) * period;
+  selectNative = index => {
+    offset = tiles[index].position;
+    speed = 0;
+    target = null;
+    describe(index);
+  };
   go = index => {
+    if (!showing) {
+      scrollToCover(index);
+      selectNative(index);
+      return;
+    }
     hover(-1);
     const candidates = tiles.filter(t=>t.index===index).map(t=>round(t.position-offset));
     target = offset + candidates.reduce((a,b) => Math.abs(a) <= Math.abs(b) ? a : b);
@@ -470,11 +528,17 @@ export async function startHomeStrip(options: IntroOptions = {}) {
     request = requestAnimationFrame(draw);
     const dt = Math.min(.06,(now-previous)/1000);
     previous = now;
+    if (!showing && !textures[selected]) {
+      if (!failed.has(selected)) return;
+      const next = textures.findIndex(Boolean);
+      if (next < 0) return;
+      selectNative(next);
+    }
     if (target !== null) {
       offset = MathUtils.damp(offset,target,10,dt);
       if (Math.abs(target-offset) < .45) { offset = target; target = null; }
     } else if (pointer === null) {
-      const glide = !editing && hovered < 0 && !reelDrag && now > idleUntil && !caption.matches(':hover')
+      const glide = showing && !editing && hovered < 0 && !reelDrag && now > idleUntil && !caption.matches(':hover')
         && !access.matches(':focus-within') && !reel.matches(':hover,:focus-within');
       offset = round(offset + (speed + (glide ? 36 : 0)) * dt);
       speed *= Math.exp(-3.2 * dt);
@@ -486,7 +550,7 @@ export async function startHomeStrip(options: IntroOptions = {}) {
     for (const tile of tiles) {
       const {mesh,link,index,width} = tile;
       const center = round(tile.position-offset);
-      const x = round(center + motion.intro * stage.width * .62);
+      const x = center + motion.intro * MathUtils.clamp(center, -stage.width, stage.width) * .62;
       if(Math.abs(center)<closest) { closest = Math.abs(center); nearest = index; }
       mesh.position.x = x;
       mesh.scale.set(width + shared.uBlur.value,stage.height,1);
@@ -501,9 +565,13 @@ export async function startHomeStrip(options: IntroOptions = {}) {
     }
     if(target === null) describe(hovered < 0 ? nearest : hovered);
     stage.renderer.render(stage.scene,stage.camera);
+    if (!showing) {
+      host.setAttribute('data-webgl', 'on');
+      showing = true;
+      if (editing) access.inert = true;
+      else gsap.to(motion,{intro:0,duration:options.revisit ? .9 : 1.65,ease:'power3.out'});
+    }
   }
-  options.onStrip?.();
-  if (!editing) gsap.to(motion,{intro:0,duration:options.revisit ? .9 : 1.65,ease:'power3.out'});
   draw(previous);
   return () => {
     inputs.abort();
@@ -513,7 +581,7 @@ export async function startHomeStrip(options: IntroOptions = {}) {
     gsap.killTweensOf(motion);
     clearFrames();
     geometry.dispose();
-    textures.forEach(t=>t.dispose());
+    textures.forEach(t=>t?.dispose());
     galleryTextures.forEach(t=>t.dispose());
     stage.renderer.dispose();
     stage.renderer.forceContextLoss();

@@ -13,8 +13,8 @@ export const grid = {
 };
 const {width,depth,rows,west,north,bottom} = grid;
 
-export async function loadBounce(): Promise<T.Data3DTexture> {
-  const response = await fetch('/images/museum/bounce.bin');
+export async function loadBounce(signal:AbortSignal): Promise<T.Data3DTexture> {
+  const response = await fetch('/images/museum/bounce.bin',{signal});
   const data = new Uint8Array(await response.arrayBuffer());
   if (!response.ok || data.length !== width * rows * depth * 6 * 4) {
     throw new Error('展厅间接光数据不完整，请运行 node scripts/bake-museum.mjs');

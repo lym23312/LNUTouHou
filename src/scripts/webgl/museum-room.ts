@@ -9,15 +9,12 @@ import { kitchen } from './aya-kitchen';
 import { privateRooms } from './aya-private';
 import { noticeboard } from './aya-notice';
 import { washroom } from './aya-wash';
-import { onsen } from './aya-onsen';
-import { buildGarden } from './aya-garden';
-import { buildBridge } from './aya-bridge';
 import { darkroom } from './aya-darkroom';
 import { buildDesk } from './aya-desk';
 import { furnish } from './museum-furniture';
 import { architecture } from './museum-architecture';
-import { landscape } from './museum-landscape';
 import { afterCanvasFonts, canvasSans } from '../canvas-fonts';
+import { textureFromPicture } from './picture-texture';
 
 const { min } = Math;
 
@@ -128,20 +125,27 @@ function motes(sun:T.DirectionalLight) {
   }));
 }
 
-export function buildMuseum(scene:T.Scene, previews:HTMLImageElement[], captions:HTMLElement[], renderer:T.WebGLRenderer, assets:LightAssets, signal:AbortSignal, source:HTMLImageElement, cover:HTMLImageElement) {
+export async function nextFrame(signal:AbortSignal) {
+  await new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+  signal.throwIfAborted();
+}
+
+export async function buildMuseum(scene:T.Scene, previews:HTMLImageElement[], captions:HTMLElement[], renderer:T.WebGLRenderer, assets:LightAssets, signal:AbortSignal, source:HTMLImageElement, cover:HTMLImageElement) {
   const stations=previews.map(layoutStation);
   const floor = floorMirror(assets);
   const sun = sunLight(renderer);
   scene.add(sun, sun.target, eveningSky(assets.sky));
-  const exterior = landscape(scene,museumSun);
   const {plasterWall:wall,surfaces,bell} = architecture(scene,assets);
+  await nextFrame(signal);
   furnish(scene);
   const simmer=kitchen(scene);
   privateRooms(scene);
+  await nextFrame(signal);
   washroom(scene);
   darkroom(scene);
   const memo=noticeboard(scene,source,signal);
   const papers=buildDesk(scene,signal,cover);
+  await nextFrame(signal);
   const deskLight=new T.PointLight(0xffcd88,.34,1.48,2);
   deskLight.position.set(-12,1.31,-4.13);
   scene.add(deskLight);
@@ -165,6 +169,7 @@ export function buildMuseum(scene:T.Scene, previews:HTMLImageElement[], captions
   });
   const penumbra = new T.MeshBasicMaterial({map:shadow,opacity:.68,transparent:true,depthWrite:false});
   const frames: T.Mesh[] = [];
+  const textures: T.Texture[] = [];
   const plaques: T.Mesh[] = [];
   const trim = new Map<T.Material, T.BufferGeometry[]>();
   const tmp = new T.Object3D();
@@ -218,12 +223,20 @@ export function buildMuseum(scene:T.Scene, previews:HTMLImageElement[], captions
     panel(bay,penumbra,0,height-.015,.108,(w+.148)*512/452,(h+.148)*384/328);
     box(bay,dark,0,height,.154,w+.16,h+.16,.115);
     box(bay,brass,0,height,.211,w+.085,h+.085,.011);
-    const thumb = new T.Texture(previews[i]);
-    thumb.colorSpace = T.SRGBColorSpace;
-    thumb.anisotropy = 6;
-    if(previews[i].naturalWidth) thumb.needsUpdate = true;
-    else previews[i].addEventListener('load',()=>{thumb.needsUpdate=true;},{once:true});
+    const thumb = new T.Texture();
+    textures.push(thumb);
     const painting=panel(bay,printMaterial(thumb),0,height,.227,w,h);
+    void textureFromPicture(previews[i]).then(map=>{
+      if(signal.aborted) {map.dispose();return;}
+      map.colorSpace=T.SRGBColorSpace;
+      map.anisotropy=6;
+      textures[i]=map;
+      if(painting.material.map===thumb) painting.material.map=map;
+      thumb.dispose();
+      floor.forceUpdate=true;
+    },error=>{
+      if(!signal.aborted) console.warn('展品预览未能载入。',error);
+    });
     border(bay,mat,painting,.036,.013);
     painting.userData.index = i;
     frames.push(painting);
@@ -247,8 +260,8 @@ export function buildMuseum(scene:T.Scene, previews:HTMLImageElement[], captions
   });
   for(const finish of finishes)interiorMaterial(finish,assets.bounce,finish.map===assets.wood?'wood':'plain');
 
-  function captureEnvironment() {
-    const capture=new T.WebGLCubeRenderTarget(256,{type:T.HalfFloatType});
+  function captureEnvironment(size:number) {
+    const capture=new T.WebGLCubeRenderTarget(size,{type:T.HalfFloatType});
     const probe=new T.CubeCamera(.06,landscapeFar,capture);
     probe.position.set(-.5,2.7,-.6);
     const ground=new T.Mesh(new T.ShapeGeometry(footprint()),new T.MeshBasicMaterial({color:0x39332f}));
@@ -270,27 +283,51 @@ export function buildMuseum(scene:T.Scene, previews:HTMLImageElement[], captions
     floor.forceUpdate=true;
     return target;
   }
-  let environment=captureEnvironment();
+  await nextFrame(signal);
+  let environment=captureEnvironment(32);
   scene.environmentIntensity=1.05;
-  renderer.domElement.addEventListener('webglcontextrestored',()=>{
-    environment=captureEnvironment();
-  },{signal});
+  function refineLighting() {
+    const coarse=environment;
+    environment=captureEnvironment(256);
+    coarse.dispose();
+  }
+  renderer.domElement.addEventListener('webglcontextrestored',refineLighting,{signal});
   Object.assign(floor.material.uniforms,sunUniforms(sun));
   floor.rotation.x=-Math.PI/2;
   scene.add(floor);
   surfaces.push(floor);
-  const spring=onsen(scene,assets);
-  surfaces.push(...spring.surfaces,...buildGarden(scene,assets),...buildBridge(scene,assets));
-  sun.shadow.needsUpdate=true;
+  let landscapeMotion: ((time:number)=>void) | undefined;
+  let springMotion: ((time:number)=>void) | undefined;
+  async function surroundings() {
+    const [{landscape},{onsen},{buildGarden},{buildBridge}]=await Promise.all([
+      import('./museum-landscape'),import('./aya-onsen'),import('./aya-garden'),import('./aya-bridge'),
+    ]);
+    signal.throwIfAborted();
+    let resumed=performance.now();
+    landscapeMotion=await landscape(scene,museumSun,async()=>{
+      if(performance.now()-resumed<9)return;
+      await nextFrame(signal);
+      resumed=performance.now();
+    });
+    await nextFrame(signal);
+    const spring=onsen(scene,assets);
+    springMotion=spring.update;
+    surfaces.push(...spring.surfaces);
+    await nextFrame(signal);
+    surfaces.push(...buildGarden(scene,assets),...buildBridge(scene,assets));
+    sun.shadow.needsUpdate=true;
+    floor.forceUpdate=true;
+  }
   const dust=motes(sun);
   scene.add(dust);
   function update(time:number){
-    exterior(time);
+    landscapeMotion?.(time);
     simmer(time);
-    spring.update(time);
+    springMotion?.(time);
     bell.rotation.z=.075*Math.sin(2.7*time)+.051*Math.sin(time*4.1);
     bell.rotation.y=.52*Math.sin(.91*time);
   }
-  return {frames, plaques, surfaces, papers, memo, stations, floor, dust, sun, exterior:update,
+  return {frames, textures, plaques, surfaces, papers, memo, stations, floor, dust, sun, exterior:update,
+    surroundings, refineLighting,
     disposeEnvironment:()=>environment.dispose()};
 }

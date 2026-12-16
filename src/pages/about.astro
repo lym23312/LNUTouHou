@@ -78,7 +78,9 @@ const controls = [
       <p><Editable field="about.introduction.description" text="你或许刚刚接触东方 Project，又或许已经喜欢它很多年了。我们各自喜欢东方的理由大概也不尽相同，有人喜欢其中的人物与故事，有人喜欢音乐，有人则是从一幅同人画或一部偶然读到的作品开始，渐渐熟悉了幻想乡。" /></p>
     </div>
     <div class="p-about-introduction__layer">
-      {Astro.locals.editing && <Picture name="aboutLayer" class="edit-layer" />}
+      <div hidden={!editing}>
+        <Picture name="aboutLayer" class={editing ? 'edit-layer' : undefined} loading="lazy" />
+      </div>
       <div class="p-about-introduction__layer-contents">
         <p class="p-about-introduction__layer-text">
           <a {...profile}><Editable field="about.layer.line1" text={artistProfile.name} single /></a>
@@ -129,9 +131,11 @@ const controls = [
                 <Editable field={`about.${principle.media}.paragraph.${index}`} text={text} />
               ))}
             </p>
-            <Print class="p-about-philosophy__principle-media" {...profile}>
-              <Picture name={principle.media} class="p-about-philosophy__principle-poster" alt={artistProfile.name} lazy />
-            </Print>
+            <div class="p-about-philosophy__principle-media">
+              <a {...profile}>
+                <Picture name={principle.media} class="p-about-philosophy__principle-poster" alt={artistProfile.name} sizes="44vw" lazy />
+              </a>
+            </div>
           </section>
         ))
       }
@@ -152,7 +156,7 @@ const controls = [
         <Picture name="aboutReel" class="p-about-why-web__nuance-media" />
       ) : (
         <a class="about-reel-art" {...profile}>
-          <Picture name="aboutReel" class="p-about-why-web__nuance-media" alt={artistProfile.name} />
+          <Picture name="aboutReel" class="p-about-why-web__nuance-media" alt={artistProfile.name} sizes="100vw" loading="lazy" />
         </a>
       )}
       <div class="p-about-why-web__nuance-texts">
@@ -183,13 +187,13 @@ const controls = [
     </div>
     <Banner class="p-about-profile__banner" type={editing ? undefined : 'button'}
       popovertarget={editing ? undefined : 'club-illustration'} aria-label={editing ? undefined : '放大社团插画'}>
-      <Picture name="aboutPortrait" class="p-about-profile__portrait" alt="LNU 东方社插画" />
+      <Picture name="aboutPortrait" class="p-about-profile__portrait" alt="LNU 东方社插画" loading="lazy" />
       {editing && <Editable class="about-close" field="about.profile.close" text="关闭　×" single />}
     </Banner>
     {!editing && (
       <div id="club-illustration" popover="auto" aria-label="LNU 东方社插画">
         <button type="button" popovertarget="club-illustration" popovertargetaction="hide" aria-label="收起社团插画">
-          <Picture name="aboutPortrait" alt="LNU 东方社插画" />
+          <Picture name="aboutPortrait" alt="LNU 东方社插画" loading="lazy" />
           <Editable class="about-close" field="about.profile.close" text="关闭　×" single />
         </button>
       </div>

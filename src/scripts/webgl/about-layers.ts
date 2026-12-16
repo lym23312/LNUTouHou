@@ -11,12 +11,11 @@ import {
   Scene,
   ShaderMaterial,
   Texture,
-  TextureLoader,
   WebGLRenderer,
 } from 'three';
 import { gsap } from '../gsap';
 import { isPhoneLayout } from '../env';
-import { pictureSrc } from '../../data/pictures';
+import { textureAspect, textureFromPicture } from './picture-texture';
 
 const CAMERA_DISTANCE = 10;
 const MIN_VIEW_HEIGHT = 3.5;
@@ -100,10 +99,11 @@ class LayerStack {
 
   constructor(private stage: Stage) {}
 
-  async init(editorImage?:HTMLImageElement) {
-    this.texture = await new TextureLoader().loadAsync(editorImage?.src ?? pictureSrc('aboutLayer'));
-    const { width, height } = this.texture.image;
-    this.geometry = new PlaneGeometry((2 * width) / height, 2);
+  async init(image: HTMLImageElement) {
+    image.loading = 'eager';
+    this.texture = await textureFromPicture(image);
+    const initialAspect = textureAspect(this.texture);
+    this.geometry = new PlaneGeometry(2 * initialAspect, 2);
     this.edges = new EdgesGeometry(this.geometry);
     this.edgeMaterial = new LineBasicMaterial({
       color: EDGE.color,
@@ -127,15 +127,19 @@ class LayerStack {
     }
     this.stage.scene.add(this.group);
     this.update(0);
-    if (editorImage) {
+    image.addEventListener('load', async () => {
+      const next = await textureFromPicture(image);
+      if (this.dragAbort.signal.aborted) return next.dispose();
+      this.texture.dispose();
+      this.texture = next;
+      for (const mesh of this.group.children) {
+        (mesh as Mesh<PlaneGeometry, ShaderMaterial>).material.uniforms.map.value = next;
+      }
+      this.group.scale.x = textureAspect(next) / initialAspect;
+    }, { signal: this.dragAbort.signal });
+    if (document.documentElement.hasAttribute('data-editing')) {
       const canvas=this.stage.renderer.domElement;
-      canvas.dataset.editPicture=editorImage.dataset.picture;
-      editorImage.addEventListener('load',()=>{
-        this.texture.image=editorImage;
-        this.texture.needsUpdate=true;
-        const aspect=editorImage.naturalWidth / editorImage.naturalHeight;
-        this.group.scale.x=aspect/(width/height);
-      },{signal:this.dragAbort.signal});
+      canvas.dataset.editPicture=image.dataset.picture;
     } else this.listenForGestures();
   }
 
@@ -263,7 +267,7 @@ export const startAboutLayers = async () => {
   if (!container) return null;
   const stage = new Stage(container);
   const stack = new LayerStack(stage);
-  await stack.init(container.querySelector<HTMLImageElement>('.edit-layer') ?? undefined);
+  await stack.init(container.querySelector<HTMLImageElement>('img')!);
   bindControls(container, stack);
   container.setAttribute('data-webgl', 'on');
 

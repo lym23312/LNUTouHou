@@ -6,10 +6,14 @@ import HousePlan from '../components/HousePlan.astro';
 import Picture from '../components/Picture.astro';
 import CollectionEditor from '../components/CollectionEditor.astro';
 import { pictureNumber } from '../data/pictures';
+import { previewAttrs } from '../data/responsive';
+import { mounts } from '../scripts/webgl/museum-plan';
 
 const { editing, edits } = Astro.locals;
 const title = edits.fields['gallery.title']?.text ?? site.exhibition;
 const works = Astro.locals.exhibition;
+const first = mounts.findIndex(mount => mount.area === 2);
+const preview = (i:number) => editing ? {} : previewAttrs(works[i].preview, i === first ? undefined : '120px');
 const coverSlot = pictureNumber('bookCover');
 const bookTitle = edits.fields['book.title']?.text ?? 'Aya 杂感记录';
 const records = editing ? works : works.map(({ id, artist, src, preview, url, width, height, pages }) =>
@@ -34,13 +38,15 @@ const records = editing ? works : works.map(({ id, artist, src, preview, url, wi
       <a href="/works/"><Editable field="gallery.index" text="画展目录" single /> <span aria-hidden="true">↗</span></a>
     </div>
     <HousePlan />
-    <div class="memo-source" hidden><Picture name="momijiNote" alt="椛的便签" /></div>
-    <img hidden data-journal-cover data-picture={coverSlot} src={edits.pictures[coverSlot] ?? '/images/preview/aya.webp'} alt={`《${bookTitle}》书封`} />
+    <div class="memo-source" hidden><Picture name="momijiNote" loading="lazy" alt="椛的便签" /></div>
+    <img hidden data-journal-cover data-picture={coverSlot} src={edits.pictures[coverSlot] ?? '/images/preview/aya.webp'}
+      loading={editing ? 'eager' : 'lazy'} decoding="async" alt={`《${bookTitle}》书封`} />
     {!editing && <a class="journal-link" href="/book/" data-journal-link>《{bookTitle}》目录</a>}
     <div class="art-stage">
       <canvas class="museum-space" tabindex="0" aria-label="山中旧宅艺术馆。拖动环视，WASD 移动，方向键切换画作，回车细看。"></canvas>
       <button type="button" class="art-flat">
-        <img src={works[0].preview} alt={`${works[0].artist} · 第 1 幅`} draggable="false" />
+        <img src={works[first].preview} {...preview(first)} fetchpriority="high" decoding="async"
+          alt={`${works[first].artist} · 第 ${first+1} 幅`} draggable="false" />
       </button>
     </div>
     <button type="button" class="paper-back" data-close-paper aria-label="回到书桌">×</button>
@@ -60,12 +66,28 @@ const records = editing ? works : works.map(({ id, artist, src, preview, url, wi
       </div>
       <div class="art-rail" aria-label="选择画作">
         {works.map((art, i) => (
-          <button type="button" aria-label={`第 ${i+1} 幅 · ${art.artist}`}>
-            <img src={art.preview} data-original={art.src} data-width={art.width} data-height={art.height}
+          <button type="button" data-art-id={art.id} aria-label={`第 ${i+1} 幅 · ${art.artist}`}>
+            <img src={art.preview} {...preview(i)} decoding="async" fetchpriority={i===first ? 'high' : 'low'}
+              data-original={art.src} data-width={art.width} data-height={art.height}
               data-edit-art={editing ? art.id : undefined} alt="" draggable="false" />
           </button>
         ))}
       </div>
+      <script is:inline>
+        (() => {
+          const id = new URLSearchParams(location.search).get('art');
+          if (!id) return;
+          const room = document.currentScript.closest('.art-room');
+          const slot = Array.from(room.querySelectorAll('[data-art-id]')).find(el => el.dataset.artId === id);
+          if (!slot) return;
+          const image = room.querySelector('.art-flat img');
+          const thumb = slot.querySelector('img');
+          image.sizes = thumb.sizes;
+          image.srcset = thumb.srcset;
+          image.src = thumb.src;
+          image.alt = slot.getAttribute('aria-label');
+        })();
+      </script>
       <div class="art-arrows">
         <span class="art-number">
           {works.map((art,i) => <b hidden><Editable field={art.field + '.number'} text={String(i+1).padStart(2,'0')} single /></b>)}

@@ -1,6 +1,6 @@
 import * as T from 'three';
 
-export function timberTexture() {
+export async function timberTexture(signal:AbortSignal) {
   const width=1024, height=512;
   const data=new Uint8Array(width*height*4);
   let state=17371;
@@ -9,7 +9,13 @@ export function timberTexture() {
   const tau=PI*2;
   const knots=[[.21,.32,.08,.034],[.66,.73,.063,.039],[.83,.12,.04,.023]];
   const streaks=Float32Array.from({length:height},()=>random()-.5);
+  let start=performance.now();
   for(let i=0;i<width;i++){
+    if (i%32===0 && performance.now()-start>9) {
+      await new Promise(resolve=>setTimeout(resolve,0));
+      signal.throwIfAborted();
+      start=performance.now();
+    }
     const u=i/width, a=tau*u;
     const drift=.009*sin(a)+.004*cos(3*a)-.0013*cos(7*a);
     for(let j=0;j<height;j++){

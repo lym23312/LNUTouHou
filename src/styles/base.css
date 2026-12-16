@@ -98,13 +98,6 @@ button {
 
 @font-face {
   font-family: 'LNU Reading';
-  src: url('@fontsource/noto-serif-sc/files/noto-serif-sc-chinese-simplified-400-normal.woff2') format('woff2'),
-       url('@fontsource/noto-serif-sc/files/noto-serif-sc-chinese-simplified-400-normal.woff') format('woff');
-  font-display: swap;
-  font-weight: 400;
-}
-@font-face {
-  font-family: 'LNU Reading';
   src: url('/fonts/LNU-Face-Signature.woff') format('woff');
   unicode-range: U+2356;
   font-display: swap;

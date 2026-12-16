@@ -1,32 +1,67 @@
 import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { bounceGLSL, loadBounce, museumIrradiance, museumSun } from './museum-bounce';
 import { timberTexture } from './museum-timber';
 import { bath, main, study, opening, panelWidth, panelTop } from './museum-plan';
 
-export async function lightAssets() {
-  const loader = new T.TextureLoader();
-  const plasterMaps = async () => {
-    const maps = await Promise.all(['','-normal','-roughness'].map(suffix =>
-      loader.loadAsync('/images/museum/limestone' + suffix + '.webp')));
-    for (const map of maps) {
-      map.wrapS = map.wrapT = T.RepeatWrapping;
-      map.anisotropy = 4;
+export function lightAssets(signal:AbortSignal) {
+  const wood = new T.DataTexture(new Uint8Array([132,128,128,255]),1,1);
+  const sky = new T.DataTexture(new Uint8Array([231,239,255,255]),1,1);
+  const bounce = new T.Data3DTexture(new Uint8Array([103,85,71,255]),1,1,1);
+  const wall = ['#868686','#8080ff','#dadada'].map(color=>{
+    const sample=document.createElement('canvas');
+    sample.width=sample.height=1;
+    const ctx=sample.getContext('2d')!;
+    ctx.fillStyle=color;
+    ctx.fillRect(0,0,1,1);
+    return new T.Texture(sample);
+  });
+  for(const map of [wood,...wall,sky,bounce]) map.needsUpdate=true;
+
+  // Keep the texture objects referenced by the shaders while replacing their storage.
+  async function upgrade(texture:T.Texture, loading:Promise<T.Texture>) {
+    try {
+      const next=await loading;
+      if (signal.aborted) {next.dispose();return;}
+      texture.dispose();
+      texture.copy(next);
+    } catch (error) {
+      if (!signal.aborted) console.warn('展厅材质未能载入。',error);
     }
-    return maps;
+  }
+  async function panorama() {
+    const { HDRLoader }=await import('three/addons/loaders/HDRLoader.js');
+    signal.throwIfAborted();
+    const response=await fetch('/images/museum/sunrise.hdr',{signal,priority:'low'});
+    if (!response.ok) throw new Error('无法读取天空全景。');
+    const data=await response.arrayBuffer();
+    signal.throwIfAborted();
+    const hdr=new HDRLoader().parse(data);
+    const map=new T.DataTexture(hdr.data,hdr.width,hdr.height,T.RGBAFormat,hdr.type);
+    map.wrapS=T.RepeatWrapping;
+    map.minFilter=map.magFilter=T.LinearFilter;
+    map.flipY=true;
+    map.colorSpace=T.LinearSRGBColorSpace;
+    return map;
+  }
+  function walls() {
+    const loader=new T.TextureLoader();
+    return ['','-normal','-roughness'].map((suffix,i)=>upgrade(wall[i],
+      loader.loadAsync('/images/museum/limestone'+suffix+'.webp').then(map=>{
+        map.wrapS=map.wrapT=T.RepeatWrapping;
+        map.anisotropy=4;
+        return map;
+      })));
+  }
+  return {wood, wall, sky, bounce,
+    interior:()=>Promise.all([upgrade(bounce,loadBounce(signal)),upgrade(wood,timberTexture(signal)),...walls()]),
+    horizon:()=>upgrade(sky,panorama()),
+    dispose() {
+      for(const map of [wood,...wall,sky,bounce]) map.dispose();
+    },
   };
-  const wood=timberTexture();
-  const [wall, sky, bounce] = await Promise.all([
-    plasterMaps(),
-    new HDRLoader().loadAsync('/images/museum/sunrise.hdr'), loadBounce(),
-  ]);
-  sky.wrapS = T.RepeatWrapping;
-  return {wood, wall, sky, bounce, dispose() {
-    for(const map of [wood,...wall,sky,bounce]) map.dispose();
-  }};
 }
-export type LightAssets = Awaited<ReturnType<typeof lightAssets>>;
+export type LightAssets = ReturnType<typeof lightAssets>;
 
 export function sunLight(renderer:T.WebGLRenderer) {
   const sun = new T.DirectionalLight(museumIrradiance,1);

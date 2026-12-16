@@ -35,32 +35,14 @@ export async function setupHomeEditor(root: HTMLElement) {
   if (!root.querySelector('#webgl')) return;
   fitTitle(root);
   const { startHomeStrip } = await import('../webgl/home-strip');
-  await startHomeStrip({ editing: true, onStrip: showStrip });
+  startHomeStrip({ editing: true });
 }
-
-const showTitles = () => revealManualTexts(document.querySelector('.p-home-mv__titles'));
-
-const showStrip = () => document.querySelector('.p-home-mv')?.setAttribute('data-intro', 'play');
-
-const showHeader = () => {
-  const root = document.documentElement;
-  if (root.hasAttribute('data-home-intro')) root.setAttribute('data-home-intro', 'play');
-};
 
 const startStrip = async (revisit: boolean) => {
   const id = ++run;
   const initialSlide = savedPosition()?.slide;
   const { startHomeStrip } = await import('../webgl/home-strip');
-  const stop = await startHomeStrip({ onTitle: showTitles, onStrip: showStrip, onHeader: showHeader, revisit, initialSlide });
-  if (id !== run) {
-    stop?.();
-    return;
-  }
-  stopStrip = stop;
-  if (!stop && !revisit) {
-    showTitles();
-    showHeader();
-  }
+  if (id === run) stopStrip = startHomeStrip({ revisit, initialSlide });
 };
 
 export const home = {
@@ -68,16 +50,13 @@ export const home = {
     const section = document.querySelector('.p-home-mv');
     if (!section) return;
     stopFitting = fitTitle(section);
-    const firstVisit = document.documentElement.getAttribute('data-home-intro') === '';
-    if (!firstVisit) {
-      section.setAttribute('data-intro', 'revisit');
-      revealManualTexts(section);
-    }
+    const root = document.documentElement;
+    const firstVisit = root.getAttribute('data-home-intro') === '';
+    if (firstVisit) root.setAttribute('data-home-intro', 'play');
+    revealManualTexts(section);
     startStrip(!firstVisit);
   },
   leave() {
-    const root = document.documentElement;
-    if (root.getAttribute('data-home-intro') === '') root.setAttribute('data-home-intro', 'play');
     run += 1;
     stopFitting?.();
     stopStrip?.();

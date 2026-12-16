@@ -420,7 +420,7 @@ function escarpment(group:T.Group,banks:T.Vector3[],shore:T.Vector3[],random:Rng
   group.add(mesh);
 }
 
-export function plantForest(group:T.Group, world:World, random:Rng,banks:T.Vector3[],shore:T.Vector3[]) {
+export async function plantForest(group:T.Group, world:World, random:Rng,banks:T.Vector3[],shore:T.Vector3[],pause:()=>Promise<void>) {
   const shader=finish(world), bark=finish(world,'bark'), cover=new Grove();
   understory(cover,random);
   group.add(new T.Mesh(cover.geometry(),shader));
@@ -486,9 +486,13 @@ export function plantForest(group:T.Group, world:World, random:Rng,banks:T.Vecto
     group.add(branches);
     crowns.push({clusters,tints});
   };
+  await pause();
   tree(-26.85,-14.83,6.2,.85,false);
   tree(-17.65,-15.68,5.64,.36,false);
-  for(const {x,z,h,lean,red} of groveTrees)tree(x,z,h,lean,red,trailLevel(x,z)-.22);
+  for(const [i,{x,z,h,lean,red}] of groveTrees.entries()){
+    if(i%4===2) await pause();
+    tree(x,z,h,lean,red,trailLevel(x,z)-.22);
+  }
   tree(12.65,-13.45,6.63,-.74,true);
   const leafGeometry=rosette(random);
   const bank=bridgePoint(9.25,-1.77);
@@ -500,6 +504,7 @@ export function plantForest(group:T.Group, world:World, random:Rng,banks:T.Vecto
     group.add(leaves);
   }
   fallingLeaves(group,world,random);
+  await pause();
   cedars(group,random,banks);
   escarpment(group,banks,shore,random);
 }

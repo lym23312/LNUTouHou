@@ -5,7 +5,8 @@
     "src": "/images/exhibition/qiongyoo-01.webp",
     "preview": "/images/preview/qiongyoo-01.webp",
     "width": 2800,
-    "height": 2122
+    "height": 2122,
+    "previewWidth": 1320
   },
   {
     "id": "qiongyoo-02",
@@ -13,7 +14,8 @@
     "src": "/images/exhibition/qiongyoo-02.webp",
     "preview": "/images/preview/qiongyoo-02.webp",
     "width": 2800,
-    "height": 1859
+    "height": 1859,
+    "previewWidth": 1320
   },
   {
     "id": "qiongyoo-03",
@@ -21,7 +23,8 @@
     "src": "/images/exhibition/qiongyoo-03.webp",
     "preview": "/images/preview/qiongyoo-03.webp",
     "width": 2800,
-    "height": 2125
+    "height": 2125,
+    "previewWidth": 1320
   },
   {
     "id": "qiongyoo-04",
@@ -29,7 +32,8 @@
     "src": "/images/exhibition/qiongyoo-04.webp",
     "preview": "/images/preview/qiongyoo-04.webp",
     "width": 2800,
-    "height": 2031
+    "height": 2031,
+    "previewWidth": 1320
   },
   {
     "id": "qiongyoo-05",
@@ -37,7 +41,8 @@
     "src": "/images/exhibition/qiongyoo-05.webp",
     "preview": "/images/preview/qiongyoo-05.webp",
     "width": 2075,
-    "height": 2800
+    "height": 2800,
+    "previewWidth": 978
   },
   {
     "id": "qiongyoo-06",
@@ -45,7 +50,8 @@
     "src": "/images/exhibition/qiongyoo-06.webp",
     "preview": "/images/preview/qiongyoo-06.webp",
     "width": 2800,
-    "height": 2112
+    "height": 2112,
+    "previewWidth": 1320
   },
   {
     "id": "qiongyoo-07",
@@ -53,7 +59,8 @@
     "src": "/images/exhibition/qiongyoo-07.webp",
     "preview": "/images/preview/qiongyoo-07.webp",
     "width": 2075,
-    "height": 2800
+    "height": 2800,
+    "previewWidth": 978
   },
   {
     "id": "qiongyoo-08",
@@ -61,7 +68,8 @@
     "src": "/images/exhibition/qiongyoo-08.webp",
     "preview": "/images/preview/qiongyoo-08.webp",
     "width": 2093,
-    "height": 2800
+    "height": 2800,
+    "previewWidth": 987
   },
   {
     "id": "qiongyoo-09",
@@ -69,7 +77,8 @@
     "src": "/images/exhibition/qiongyoo-09.webp",
     "preview": "/images/preview/qiongyoo-09.webp",
     "width": 2061,
-    "height": 2800
+    "height": 2800,
+    "previewWidth": 971
   },
   {
     "id": "qiongyoo-10",
@@ -77,7 +86,8 @@
     "src": "/images/exhibition/qiongyoo-10.webp",
     "preview": "/images/preview/qiongyoo-10.webp",
     "width": 2800,
-    "height": 2121
+    "height": 2121,
+    "previewWidth": 1320
   },
   {
     "id": "qiongyoo-11",
@@ -85,7 +95,8 @@
     "src": "/images/exhibition/qiongyoo-11.webp",
     "preview": "/images/preview/qiongyoo-11.webp",
     "width": 1914,
-    "height": 2550
+    "height": 2550,
+    "previewWidth": 991
   },
   {
     "id": "qiongyoo-12",
@@ -93,7 +104,8 @@
     "src": "/images/exhibition/qiongyoo-12.webp",
     "preview": "/images/preview/qiongyoo-12.webp",
     "width": 2100,
-    "height": 2800
+    "height": 2800,
+    "previewWidth": 990
   },
   {
     "id": "qiongyoo-13",
@@ -101,7 +113,8 @@
     "src": "/images/exhibition/qiongyoo-13.webp",
     "preview": "/images/preview/qiongyoo-13.webp",
     "width": 2119,
-    "height": 2800
+    "height": 2800,
+    "previewWidth": 999
   },
   {
     "id": "qiongyoo-14",
@@ -109,7 +122,8 @@
     "src": "/images/exhibition/qiongyoo-14.webp",
     "preview": "/images/preview/qiongyoo-14.webp",
     "width": 2800,
-    "height": 2148
+    "height": 2148,
+    "previewWidth": 1320
   },
   {
     "id": "qiongyoo-15",
@@ -117,7 +131,8 @@
     "src": "/images/exhibition/qiongyoo-15.webp",
     "preview": "/images/preview/qiongyoo-15.webp",
     "width": 2800,
-    "height": 2077
+    "height": 2077,
+    "previewWidth": 1320
   },
   {
     "id": "qiongyoo-16",
@@ -125,7 +140,8 @@
     "src": "/images/exhibition/qiongyoo-16.webp",
     "preview": "/images/preview/qiongyoo-16.webp",
     "width": 2800,
-    "height": 2134
+    "height": 2134,
+    "previewWidth": 1320
   },
   {
     "id": "qiongyoo-17",
@@ -133,7 +149,8 @@
     "src": "/images/exhibition/qiongyoo-17.webp",
     "preview": "/images/preview/qiongyoo-17.webp",
     "width": 2800,
-    "height": 2101
+    "height": 2101,
+    "previewWidth": 1320
   },
   {
     "id": "qiongyoo-18",
@@ -141,7 +158,8 @@
     "src": "/images/exhibition/qiongyoo-18.webp",
     "preview": "/images/preview/qiongyoo-18.webp",
     "width": 2088,
-    "height": 2800
+    "height": 2800,
+    "previewWidth": 984
   },
   {
     "id": "qiongyoo-19",
@@ -149,7 +167,8 @@
     "src": "/images/exhibition/qiongyoo-19.webp",
     "preview": "/images/preview/qiongyoo-19.webp",
     "width": 2435,
-    "height": 1954
+    "height": 1954,
+    "previewWidth": 1320
   },
   {
     "id": "qiongyoo-20",
@@ -157,7 +176,8 @@
     "src": "/images/exhibition/qiongyoo-20.webp",
     "preview": "/images/preview/qiongyoo-20.webp",
     "width": 2800,
-    "height": 2123
+    "height": 2123,
+    "previewWidth": 1320
   },
   {
     "id": "qiongyoo-21",
@@ -165,7 +185,8 @@
     "src": "/images/exhibition/qiongyoo-21.webp",
     "preview": "/images/preview/qiongyoo-21.webp",
     "width": 2800,
-    "height": 2120
+    "height": 2120,
+    "previewWidth": 1320
   },
   {
     "id": "qiongyoo-22",
@@ -173,6 +194,7 @@
     "src": "/images/exhibition/qiongyoo-22.webp",
     "preview": "/images/preview/qiongyoo-22.webp",
     "width": 2769,
-    "height": 2800
+    "height": 2800,
+    "previewWidth": 1305
   }
 ]

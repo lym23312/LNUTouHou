@@ -16,6 +16,8 @@ export const gallery = {
     const note = find<HTMLDetailsElement>('.art-note');
     const rail = find('.art-rail');
     const tabs = Array.from(rail.querySelectorAll('button'));
+    const thumbs = tabs.map(tab=>tab.querySelector('img')!);
+    const originals = new Map<string,HTMLImageElement>();
     const signature = find('.art-signature');
     const captions = Array.from(signature.querySelectorAll<HTMLElement>('[data-caption]'));
     const artists = signature.querySelectorAll<HTMLAnchorElement>('.art-credit');
@@ -51,6 +53,7 @@ export const gallery = {
     const nearest=mounts.findIndex(art=>art.area===startArea);
     let active=restored>=0 ? restored : requested>=0 ? requested : nearest>=0 ? nearest : 0;
     let pendingArea:number|undefined;
+    let pendingFocus=false;
     let page = 0;
     let museum: Awaited<ReturnType<typeof enterMuseum>> = null;
     currentPosition = () => ({
@@ -60,6 +63,34 @@ export const gallery = {
     });
     let lastWheel = -600, wheel = 0;
     const description = () => `${artists[active].textContent} · 第 ${active+1} 幅`;
+    function original(src:string) {
+      let item=originals.get(src);
+      if (!item) {
+        item=new Image();
+        item.decoding='async';
+        item.draggable=false;
+        item.src=src;
+        originals.set(src,item);
+        if (originals.size>3) originals.delete(originals.keys().next().value!);
+      }
+      return item;
+    }
+    function preview(target:HTMLImageElement,index:number) {
+      const source=thumbs[index];
+      if (target.src===source.src && target.srcset===source.srcset) return;
+      target.sizes=source.sizes;
+      target.srcset=source.srcset;
+      target.src=source.src;
+    }
+    function showFlatOriginal() {
+      const art=artworks[active];
+      const full=original(art.src);
+      void full.decode().then(()=>{
+        if (signal.aborted || artworks[active]!==art) return;
+        flat.src=full.src;
+        flat.removeAttribute('srcset');
+      },()=>{ originals.delete(art.src); });
+    }
     function visitArtist(index:number) {
       const link = artists[index];
       if (!link.href) return false;
@@ -76,7 +107,8 @@ export const gallery = {
       const art = artworks[active];
       room.dataset.currentArt = art.id;
       if (!museum) {
-        flat.src = room.dataset.mode === 'flat' ? art.src : art.preview;
+        preview(flat,active);
+        if (room.dataset.mode==='flat') showFlatOriginal();
         flat.alt = description();
         fallback.setAttribute('aria-label', replaceImage ? '替换画作' : art.url ? `访问 ${art.artist} 的主页` : '细看原作');
       }
@@ -118,43 +150,47 @@ export const gallery = {
       plan.close();
       note.open=false;
       if (museum) museum.visit(area);
-      else pendingArea=area;
+      else {pendingArea=area;pendingFocus=false;}
     }
     function choose(index:number) {
       pendingArea=undefined;
+      pendingFocus=!museum;
       display((index+count)%count);
       museum?.go(active);
     }
 
     async function mount() {
-      const initial = active;
-      room.dataset.arrival = requested>=0 ? 'focus' : 'wide';
       try {
         const {enterMuseum} = await import('../webgl/museum');
+        await new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
         if (signal.aborted) return;
+        const target=active;
+        room.dataset.arrival = requested>=0 || pendingFocus ? 'focus' : 'wide';
+        const resume=restored>=0 && !pendingFocus ? saved?.view : undefined;
+        pendingFocus=false;
         const view = await enterMuseum({
-          room, stage, index:initial, busy, routeSignal:signal,
-          show:display, inspect:openPicture, visitArtist, onArea, replacePicture, startArea,
-          resume:restored>=0 ? saved?.view : undefined,
+          room, stage, index:target, busy, routeSignal:signal, original,
+          show:(i,keepView)=>{if(!pendingFocus)display(i,keepView);},
+          inspect:openPicture, visitArtist, onArea, replacePicture, startArea, resume,
           onVisit:area=>updateUrl('room',rooms[area].key),
           replace:replaceImage ? i=>replaceImage(artworks[i].id) : undefined,
         });
         if (signal.aborted) { view?.dispose(); return; }
         museum = view;
         if (museum && pendingArea!==undefined) museum.visit(pendingArea);
-        else if (museum && active !== initial) museum.go(active);
+        else if (museum && pendingFocus) museum.go(active);
+        pendingFocus=false;
       } catch(error) {
         if (signal.aborted) return;
         console.error('三维展厅加载失败。',error);
       }
       room.dataset.mode = museum ? '3d' : 'flat';
       tour.hidden = !museum;
-      fallback.hidden = !!museum;
-      if (!museum) flat.src=artworks[active].src;
-      else if (!reduced) stage.querySelector('canvas')!.animate([{opacity:0},{opacity:1}],{duration:400});
-      if(restored>=0 && saved?.detailPage!==undefined && active===initial && pendingArea===undefined) {
-        openPicture();
-        showPage(saved.detailPage);
+      if (!museum) showFlatOriginal();
+      else {
+        fallback.disabled=true;
+        if (reduced) fallback.hidden=true;
+        else fallback.animate([{opacity:1},{opacity:0}],{duration:360}).onfinish=()=>{fallback.hidden=true;};
       }
     }
 
@@ -176,9 +212,20 @@ export const gallery = {
       pages.hidden = length===1;
       pages.querySelector('span')!.textContent = (page+1)+' / '+length;
       image.alt = description()+(length>1?' · '+(page+1):'');
-      image.src = item.src;
+      if (item===art) preview(image,active);
+      else { image.removeAttribute('srcset'); image.src=item.preview; }
+      picture.replaceChildren(image);
       setSize(item.width,item.height);
       setZoom(false);
+      const full=original(item.src);
+      const selected=page;
+      void full.decode().then(()=>{
+        if(signal.aborted || !detail.open || artworks[active]!==art || page!==selected)return;
+        full.alt=image.alt;
+        if(replaceImage) full.dataset.editArt=art.id;
+        picture.replaceChildren(full);
+        setSize(full.naturalWidth,full.naturalHeight);
+      },()=>{ originals.delete(item.src); });
     }
     function openPicture() {
       const art = artworks[active];
@@ -186,15 +233,14 @@ export const gallery = {
       else picture.removeAttribute('href');
       credits.forEach((el,i)=>el.hidden=i!==active);
       if (replaceImage) image.dataset.editArt = art.id;
-      showPage(0);
       if (replaceImage) detail.show();
       else detail.showModal();
+      showPage(0);
       if (!reduced) picture.animate(
         [{transform:'scale(.9)',opacity:.45},{transform:'scale(1)',opacity:1}],
         {duration:420,easing:'cubic-bezier(.16,.74,.22,1)'}
       );
     }
-    image.addEventListener('load',()=>setSize(image.naturalWidth,image.naturalHeight),{signal});
     pages.querySelectorAll<HTMLButtonElement>('[data-page-step]').forEach(b=>
       b.addEventListener('click',()=>showPage(page+Number(b.dataset.pageStep)),{signal}));
     zoom.addEventListener('click',()=>setZoom(!viewport.classList.contains('enlarged')),{signal});
@@ -298,10 +344,16 @@ export const gallery = {
       else if (!visitArtist(active)) openPicture();
     },{signal});
     display(active,true);
+    if (restored>=0 && saved?.detailPage!==undefined) {
+      openPicture();
+      if (saved.detailPage) showPage(saved.detailPage);
+    }
     void mount();
     cleanup=()=>{
       events.abort();
       museum?.dispose();
+      for(const image of originals.values()) if(!image.complete)image.removeAttribute('src');
+      originals.clear();
       if(detail.open) detail.close();
       if(plan.open)plan.close();
     };
