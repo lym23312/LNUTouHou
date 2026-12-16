@@ -16,7 +16,7 @@ const homeWorks = entries.map((entry,i) => {
   const art = featured[i];
   if (!art) return {...entry, numberField:`work.${entry.no}.number`};
   return {
-    ...entry, title:art.title, role:art.artist, href:art.href,
+    ...entry, title:art.title, role:art.artist, href:`/view/?art=${encodeURIComponent(art.id)}`,
     titleField:art.field+'.title', roleField:art.field+'.role', numberField:art.field+'.number',
   };
 });
@@ -68,7 +68,7 @@ const covers = slides.map(({image}, i) => {
         <nav class="home-prints" aria-label="首页作品" style={{'--first-aspect': covers[0].width / covers[0].height}}>
           {slides.map((slide, i) => (
             <Entry href={editing ? undefined : slide.href}
-              aria-label={featured[i] ? `艺术馆 · ${slide.title}` : `${slide.title} · ${slide.role}`}>
+              aria-label={featured[i] ? `查看画作 · ${slide.title}` : `${slide.title} · ${slide.role}`}>
               <img {...covers[i].attrs} width={covers[i].width} height={covers[i].height} alt={slide.title}
                 data-picture={editing ? pictures[slide.image].n : undefined} fetchpriority={i === 0 ? 'high' : 'auto'} />
             </Entry>
@@ -79,7 +79,7 @@ const covers = slides.map(({image}, i) => {
         {homeWorks.map((work, i) => (
           <Entry href={editing ? undefined : work.href} draggable="false" tabindex={editing ? undefined : i === 0 ? 0 : -1}
             class:list={[{'reel-art': !!featured[i]}]}
-            aria-label={editing ? undefined : featured[i] ? `艺术馆 · ${slides[i].title}` : slides[i].title}>
+            aria-label={editing ? undefined : featured[i] ? `查看画作 · ${slides[i].title}` : slides[i].title}>
             <small><Editable field={work.numberField} text={slides[i].number} single /></small>
             <img {...covers[i].attrs} alt="" draggable="false"
               data-picture={editing ? pictures[work.picture].n : undefined} />
@@ -92,7 +92,7 @@ const covers = slides.map(({image}, i) => {
           <div class="home-count">
             {homeWorks.map((work,i) => (
               <Entry data-home-number hidden={i !== 0} href={editing ? undefined : work.href}
-                aria-label={editing ? undefined : featured[i] ? `艺术馆 · ${slides[i].title}` : slides[i].title}>
+                aria-label={editing ? undefined : featured[i] ? `查看画作 · ${slides[i].title}` : slides[i].title}>
                 <Editable field={work.numberField} text={slides[i].number} single />
               </Entry>
             ))}

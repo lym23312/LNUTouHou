@@ -1,0 +1,53 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Editable from '../components/Editable.astro';
+import { previewAttrs } from '../data/responsive';
+import '../styles/view.css';
+
+const { exhibition, editing } = Astro.locals;
+const works = exhibition.map(({ id, src, preview, width, height, title, href }) => ({
+  id, src, preview, width, height, title, href, ...previewAttrs(preview),
+}));
+---
+<Layout route="view" title="画作欣赏">
+  <section class="art-view" aria-label="画作欣赏" data-lenis-prevent>
+    <h1 class="u-sr">画作欣赏</h1>
+    <script is:inline type="application/json" id="view-works" set:html={JSON.stringify(works).replaceAll('<','\\u003c')} />
+    <div class="view-body">
+      <div class="art-detail-scroll">
+        <button type="button" class="art-detail-picture" aria-label="缩放原作"></button>
+      </div>
+      <nav class="view-steps" aria-label="浏览画作">
+        <button type="button" data-step="-1" aria-label="上一幅">
+          <svg width="30" height="18" viewBox="0 0 30 18" aria-hidden="true"><path d="M10 2 3 9l7 7M3 9h25"/></svg>
+        </button>
+        <a class="view-enter" href={exhibition[0].href}>
+          <Editable field="view.enter" text="进入艺术馆" single />
+        </a>
+        <button type="button" data-step="1" aria-label="下一幅">
+          <svg width="30" height="18" viewBox="0 0 30 18" aria-hidden="true"><path d="m20 2 7 7-7 7M27 9H2"/></svg>
+        </button>
+      </nav>
+    </div>
+    <div class="art-record" aria-live="polite" aria-atomic="true">
+      {exhibition.map((art,i) => (
+        <a class="art-detail-credit" href={art.url || undefined} target="_blank" rel="noopener noreferrer" hidden={i!==0}>
+          <Editable field={art.field + '.role'} text={art.artist} single />
+          <span class="u-sr"> · 第 {i + 1} 幅</span>
+        </a>
+      ))}
+    </div>
+    <div class="view-tools">
+      <button type="button" data-zoom aria-pressed="false" aria-label="缩放原作">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+          <path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6" />
+        </svg>
+      </button>
+      <a href="/" data-view-close aria-label="返回首页" data-edit-link={editing ? '' : undefined}>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20"/></svg>
+      </a>
+    </div>
+    <noscript><a href="/works/">画展目录</a></noscript>
+  </section>
+</Layout>

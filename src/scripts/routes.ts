@@ -1,4 +1,5 @@
 import { home } from './pages/home';
+import { view } from './pages/view';
 import { about } from './pages/about';
 import { works } from './pages/works';
 import { service } from './pages/service';
@@ -15,6 +16,7 @@ const still: Route = { enter: () => {}, leave: () => {} };
 
 export const routes: Record<string, Route> = {
   index: home,
+  view,
   about,
   works,
   service,

@@ -1,4 +1,4 @@
-export function setupArtDetail(detail: HTMLDialogElement, signal: AbortSignal, editing = false) {
+export function setupPicture(detail: HTMLElement, signal: AbortSignal, editing = false) {
   const picture = detail.querySelector<HTMLButtonElement>('.art-detail-picture')!;
   const viewport = detail.querySelector<HTMLElement>('.art-detail-scroll')!;
   const zoom = detail.querySelector<HTMLButtonElement>('[data-zoom]')!;
@@ -14,21 +14,29 @@ export function setupArtDetail(detail: HTMLDialogElement, signal: AbortSignal, e
     picture.style.setProperty('--ratio', String(w / h));
     picture.style.setProperty('--natural', w + 'px');
   }
-  function show(preview: string, full: HTMLImageElement, width: number, height: number, alt: string) {
-    const image = new Image();
+  function show(preview: string | HTMLImageElement, full: HTMLImageElement, width: number, height: number, alt: string) {
+    const image = typeof preview === 'string' ? new Image() : preview;
     image.draggable = false;
     image.alt = alt;
-    image.src = preview;
+    if (typeof preview === 'string') image.src = preview;
     picture.replaceChildren(image);
     setSize(width, height);
     setZoom(false);
     return full.decode().then(() => {
-      if (signal.aborted || !detail.open || picture.firstElementChild !== image) return;
+      if (signal.aborted || (detail instanceof HTMLDialogElement && !detail.open) || picture.firstElementChild !== image) return;
       full.alt = alt;
       picture.replaceChildren(full);
       setSize(full.naturalWidth, full.naturalHeight);
     });
   }
+  const toggle = () => setZoom(!viewport.classList.contains('enlarged'));
+  zoom.addEventListener('click', toggle, {signal});
+  if (!editing) picture.addEventListener('click', toggle, {signal});
+  return { picture, viewport, show };
+}
+
+export function setupArtDetail(detail: HTMLDialogElement, signal: AbortSignal, editing = false) {
+  const { picture, viewport, show } = setupPicture(detail, signal, editing);
   function open(editId?: string) {
     if (editing) {
       picture.dataset.editArt = editId;
@@ -39,9 +47,6 @@ export function setupArtDetail(detail: HTMLDialogElement, signal: AbortSignal, e
         { duration:420, easing:'cubic-bezier(.16,.74,.22,1)' });
     }
   }
-  const toggle = () => setZoom(!viewport.classList.contains('enlarged'));
-  zoom.addEventListener('click', toggle, {signal});
-  if (!editing) picture.addEventListener('click', toggle, {signal});
   detail.querySelector('[data-leave]')!.addEventListener('click', () => detail.close(), {signal});
   detail.addEventListener('close', () => {
     if (!detail.open) picture.replaceChildren();
