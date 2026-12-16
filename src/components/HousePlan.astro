@@ -2,8 +2,9 @@
 import HouseDrawing from './HouseDrawing.astro';
 import Editable from './Editable.astro';
 import { rooms } from '../scripts/webgl/museum-plan';
-const roomName=(i:number)=>Astro.locals.edits.fields['gallery.residence.'+i]?.text ?? rooms[i].label;
-const stops=[6,0,4,2,9,10,11,3,7,8,1,5,12,13,14,15];
+const roomField=(i:number)=>'gallery.residence.'+(rooms[i].editId ?? i);
+const roomName=(i:number)=>Astro.locals.edits.fields[roomField(i)]?.text ?? rooms[i].label;
+const stops=[6,0,4,2,9,10,11,3,7,8,1,5,12,13,14];
 ---
 <nav class="museum-areas" aria-label="馆内导览">
   <button data-guide type="button" aria-controls="house-plan" aria-expanded="false">
@@ -27,12 +28,12 @@ const stops=[6,0,4,2,9,10,11,3,7,8,1,5,12,13,14,15];
     <div class="plan-viewport" tabindex="0" role="region" aria-label="建筑平面图">
       <HouseDrawing {stops} labels={rooms.map((_,i)=>roomName(i))} />
     </div>
-    <div class="plan-stops">
+    <div class="plan-stops" style={`--stop-count:${stops.length}`}>
       <h2 class="sheet-only">房间及场地名称表</h2>
       {stops.map((i,k)=>(
         <button type="button" data-area={i} data-room={rooms[i].key}>
           <small>{String(k+1).padStart(2,'0')}</small>
-          <span><Editable field={`gallery.residence.${i}`} text={rooms[i].label} single /></span>
+          <span><Editable field={roomField(i)} text={rooms[i].label} single /></span>
           <span class="sheet-only">{k<10?'一层':k<12?'二层':'室外'}</span>
           <span aria-hidden="true">↗</span>
         </button>
@@ -106,7 +107,7 @@ const stops=[6,0,4,2,9,10,11,3,7,8,1,5,12,13,14,15];
     .plan-body {grid-template-columns:1fr 130mm;gap:0;padding:0;height:100%;}
     .plan-viewport {width:240mm;height:265mm;max-height:none;overflow:visible;}
     .plan-viewport :global(.plan-drawing) {width:240mm;height:265mm;}
-    .plan-stops {border-left:.5mm solid;grid-template-columns:1fr;grid-template-rows:15mm repeat(16,1fr) 33mm 50mm;gap:0;}
+    .plan-stops {border-left:.5mm solid;grid-template-columns:1fr;grid-template-rows:15mm repeat(var(--stop-count),1fr) 33mm 50mm;gap:0;}
     .sheet-only {display:block;}
     .plan-stops h2 {font:5mm/15mm var(--font-reading);text-align:center;letter-spacing:1mm;border-bottom:.35mm solid;}
     .plan-stops button,.plan-stops button:is([aria-current],:hover) {

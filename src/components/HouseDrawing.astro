@@ -28,7 +28,7 @@ const trees=groveTrees.map(({x,z,h},i)=>{
 const pins=[
   [-1.44,1.25],[9.35,.06],[-11.7,-1.23],[-20.78,3.69],[4.27,3.54],
   [.39,5.78],[-3.33,-5.96],[-21.88,-.74],[-21.1,-9.48],[-13.43,-2.49],
-  [-14.04,.04],[-10.19,2.22],[1.58,-13.2],[-11.4,-19.25],[bridge.x,bridge.z],[-26.55,-21.58],
+  [-14.04,.04],[-10.19,2.22],[1.58,-13.2],[bridge.x,bridge.z],[-26.55,-21.58],
 ];
 const mainOutline=`M${W} ${N}H${E}V${S}H${W}V${study.south}H${bath.west}V${bath.north}H${study.west}V${study.north}H${W}Z`;
 const cuts=[{x:W,to:end,y:N,n:6},{x:study.west,to:W,y:study.north,n:5},
@@ -59,7 +59,6 @@ const cuts=[{x:W,to:end,y:N,n:6},{x:study.west,to:W,y:study.north,n:5},
       {Array.from({length:8},(_,k)=><path d={`M${-6.1-k*.61} ${-.94+.02*k*k}l.2 1.88`} />)}
     </g>
     <path class="walk" d="M-7.15-6.45Q-6.8-12-9.2-13.54T-11.46-19Q-11.9-32-15.2-29.9M-7.2-11.25Q-5.42-16.4-.55-14T6.4-16.1"/>
-    <rect x="-13.92" y="-20.54" width="4.76" height="2.8" fill="url(#plan-deck)" />
     {trees.map(({x,z,r,points})=><g transform={`translate(${x} ${z})`}>
       <polygon points={points}/><circle r={r*.64} class="terrain"/><path d="M-.32 0H.32M0-.32V.32"/>
     </g>)}

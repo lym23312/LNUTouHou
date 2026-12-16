@@ -18,15 +18,13 @@ export const views: Pose[] = [
   {x:-13.35,y:0,z:0,yaw:-Math.PI/2,pitch:-.055},
   {x:-10.29,y:0,z:1.34,yaw:.44,pitch:-.738},
   {x:-7.03,y:0,z:-9.26,yaw:-.28,pitch:-.032},
-  {x:-10.7,y:0,z:-17.55,yaw:-.80,pitch:-.055},
   {...bridgePoint(-5.16),y:0,yaw:-2.08,pitch:-.056},
   {...bridgePoint(5.18),y:0,yaw:-2.17,pitch:-.24},
 ];
 export function areaAt(p:Foot) {
   if(outdoors(p.x,p.z)) {
-    if(alongBridge(p.x,p.z))return bridgeLocal(p.x,p.z).d>bridgeEnd-.42 ? 15 : 14;
-    if(p.z < -21)return 14;
-    return p.z<-15 && p.x<-7 ? 13 : 12;
+    if(alongBridge(p.x,p.z))return bridgeLocal(p.x,p.z).d>bridgeEnd-.42 ? 14 : 13;
+    return p.z < -21 ? 13 : 12;
   }
   if (p.x<study.west) return p.z<bath.north ? 8 : p.z<partition.z ? 7 : 3;
   if (p.x<main.west) {
@@ -142,7 +140,6 @@ const ground=deck(0,[
   ...lowerFurniture.map(item=>inset(item,-.26)), ...columns.map(around),
   ...groveTrees.map(({x,z})=>around({x,z,radius:.3})),
   ...lanterns.map(([x,z])=>around({x,z,radius:.11})),
-  {west:-11.78,east:-8.95,north:-20.79,south:-20.12},
 ]);
 const gallery=deck(upper,[
   {...inset(main,margin),west:east+margin},

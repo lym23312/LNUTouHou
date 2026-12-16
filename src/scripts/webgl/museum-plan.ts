@@ -76,8 +76,8 @@ export const rooms = [
   {key:'dressing',label:'更衣间'}, {key:'kitchen',label:'厨房'}, {key:'bedroom',label:'寝室'},
   {key:'entry',label:'玄关'}, {key:'bath',label:'洗浴间'}, {key:'onsen',label:'露天温泉'},
   {key:'notes',label:'留言板'}, {key:'darkroom',label:'冲印台'}, {key:'shogi',label:'将棋席'},
-  {key:'grove',label:'枫林'}, {key:'lookout',label:'望瀑台'},
-  {key:'bridge',label:'朱桥'}, {key:'trail',label:'下山道'},
+  {key:'grove',label:'枫林'},
+  {key:'bridge',label:'朱桥',editId:14}, {key:'trail',label:'下山道',editId:15},
 ];
 export const exhibitionAreas = rooms.slice(0,4).map(({label},area)=>{
   const slots = mounts.flatMap((mount,i)=>mount.area===area ? [i+1] : []);

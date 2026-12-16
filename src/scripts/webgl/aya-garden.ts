@@ -130,20 +130,6 @@ export function buildGarden(scene:T.Scene,assets:LightAssets) {
       });
     }
   }
-  at(-11.54,0,-19.15,0,()=>{
-    for(let i=0;i<15;i++)box(0,-.071,-1.31+i*.187,4.76,.106,.182,
-      [0x90613c,0x875531,0x976c46][i%3],cedar,.005);
-    for(const s of [-1,1]){
-      box(s*1.92,-.244,0,.22,.26,2.95,wood,cedar);
-      post(s*1.92,-2.12,-1.26,.143,4.18,wood,cedar);
-    }
-    for(let j=0;j<3;j++){
-      const x=-.04+1.14*j;
-      post(x,.451,-1.322,.063,.98,wood,cedar);
-      post(x,.948,-1.322,.069,.047,iron,granite);
-    }
-    for(const y of [.38,.82])box(1.12,y,-1.322,2.43,.063,.068,wood,cedar,.008);
-  });
 
   const verts:number[]=[],pigments:number[]=[],idx:number[]=[];
   function vertex(x:number,y:number,z:number,c:T.Color,light:number) {
@@ -151,7 +137,7 @@ export function buildGarden(scene:T.Scene,assets:LightAssets) {
   }
   for(let i=0;i<5100;i++){
     const x=-15.24+random()*25.04,z=-30.8+random()*22.98,d=edge(x,z);
-    if(d>.64||z>-9.8&&x>-5.9||toPath(x,z)<.74||x<-9.05&&x>-14.05&&z<-17.61&&z>-20.65)continue;
+    if(d>.64||z>-9.8&&x>-5.9||toPath(x,z)<.74)continue;
     const y=soilHeight(x,z,d)-.014;
     const pigment=new T.Color([0x577135,0x6c7029,0x9b9c46,0x355338,0x789442][i%5]);
     const length=(.14+.42*random())*(d>-.25?1:.54);
