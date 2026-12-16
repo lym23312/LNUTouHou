@@ -8,9 +8,7 @@ const { editing } = Astro.locals;
 ---
 <dialog class="art-detail" aria-label="原作细览" data-lenis-prevent>
   <div class="art-detail-scroll">
-    <button class="art-detail-picture" type="button" aria-label={editing ? '替换画作' : '缩放原作'}>
-      <img alt="" draggable="false" />
-    </button>
+    <button class="art-detail-picture" type="button" aria-label={editing ? '替换画作' : '缩放原作'}></button>
   </div>
   <div class="art-detail-footer">
     <div class="art-record">

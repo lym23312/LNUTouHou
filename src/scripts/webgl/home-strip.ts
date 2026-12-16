@@ -291,7 +291,12 @@ export function startHomeStrip(options: IntroOptions = {}) {
     const next=wrap(reelDrag.index+Math.round(dy / entries[0].offsetHeight));
     if(next!==selected) go(next);
   },{signal});
-  reel.addEventListener('lostpointercapture',()=>{reelDrag=null;},{signal});
+  const releaseReel = (event: PointerEvent) => {
+    if (event.pointerId === reelDrag?.id) reelDrag = null;
+  };
+  reel.addEventListener('pointerup',releaseReel,{signal});
+  reel.addEventListener('pointercancel',releaseReel,{signal});
+  reel.addEventListener('lostpointercapture',releaseReel,{signal});
   const cancelDragClick = (area:HTMLElement, moved:()=>boolean) => {
     window.addEventListener('click',e=>{
       if (e.detail && moved() && area.contains(e.target as Node)) {e.preventDefault();e.stopPropagation();}
@@ -336,6 +341,8 @@ export function startHomeStrip(options: IntroOptions = {}) {
   let moved = false, previous = performance.now(), idleUntil = options.initialSlide == null ? 0 : previous+2800;
   const motion = { intro: editing ? 0 : options.revisit ? .32 : 1 };
   const galleryTextures = new Map<PictureKey, Texture>();
+  const loadingGallery = new Set<PictureKey>();
+  let currentFrame: PictureKey | undefined;
   let slideTimer = 0;
   function textureFor(i:number, texture:Texture | undefined) {
     for (const tile of tiles) if(tile.index === i) {
@@ -349,6 +356,7 @@ export function startHomeStrip(options: IntroOptions = {}) {
   function hover(i: number) {
     if (i === hovered) return;
     clearInterval(slideTimer);
+    currentFrame = undefined;
     if (hovered >= 0) textureFor(hovered, textures[hovered]);
     hovered = i;
     if (i < 0 || !slides[i].gallery.length) return;
@@ -356,14 +364,18 @@ export function startHomeStrip(options: IntroOptions = {}) {
     let frame = 0;
     slideTimer = window.setInterval(() => {
       const key = keys[frame++ % (keys.length + 1)];
+      currentFrame = key;
       if (!key) return textureFor(i, textures[i]);
       const ready = galleryTextures.get(key);
       if (ready) return textureFor(i, ready);
+      if (loadingGallery.has(key)) return;
+      loadingGallery.add(key);
       loader.load(pictureSrc(key), tex => {
+        loadingGallery.delete(key);
         if(signal.aborted) return tex.dispose();
         galleryTextures.set(key, tex);
-        if (hovered === i) textureFor(i, tex);
-      });
+        if (hovered === i && currentFrame === key) textureFor(i, tex);
+      }, undefined, () => loadingGallery.delete(key));
     }, 900);
   }
   function clearFrames() {
@@ -375,6 +387,9 @@ export function startHomeStrip(options: IntroOptions = {}) {
     tiles.length = 0;
   }
   function layout() {
+    hover(-1);
+    pointer = null;
+    speed = 0;
     clearFrames();
     stage.resize();
     const {width, height} = stage;
@@ -492,9 +507,15 @@ export function startHomeStrip(options: IntroOptions = {}) {
     speed = MathUtils.clamp(-dx * 35, -1900, 1900);
     lastX = e.clientX;
   }, {signal});
-  const release = () => { pointer = null; idleUntil = performance.now() + 900; };
+  const release = (event: PointerEvent) => {
+    if (event.pointerId !== pointer) return;
+    if (event.type !== 'pointerup') speed = 0;
+    pointer = null;
+    idleUntil = performance.now() + 900;
+  };
   rail.addEventListener('pointerup', release, {signal});
   rail.addEventListener('pointercancel', release, {signal});
+  rail.addEventListener('lostpointercapture', release, {signal});
   cancelDragClick(rail,()=>moved);
   const wheel = (e:WheelEvent) => {
     if (e.ctrlKey || root.closest('[inert]')) return;

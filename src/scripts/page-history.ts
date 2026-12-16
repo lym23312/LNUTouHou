@@ -77,7 +77,7 @@ export function setupPageHistory(swup: Swup, galleryPosition: () => GalleryPosit
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.repeat ||
         event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || leaving) return;
     if (event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable]')) return;
-    if (document.querySelector('dialog[open],#mobile-menu[data-open],.art-room[data-reading]')) return;
+    if (document.querySelector(':is(dialog[open], :popover-open, #mobile-menu[data-open], .art-room[data-reading])')) return;
     const panel = document.querySelector<HTMLDetailsElement>('details[open]');
     if (panel) {
       event.preventDefault();

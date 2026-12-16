@@ -7,6 +7,26 @@
 .p-about-philosophy__principles[data-sculptures] .p-about-philosophy__principle-media {
   display: none;
 }
+@media (min-width: 768px) {
+  .p-about-philosophy__principles:has([data-static]) .p-about-philosophy__images { display:none; }
+  .p-about-philosophy__principles:has([data-static]) { grid-template-rows:auto; row-gap:80px; }
+  .p-about-philosophy__principles:has([data-static]) .p-about-philosophy__principle {
+    width:100%;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:1fr 1fr;
+    align-items:start;
+    column-gap:6vw;
+  }
+  .p-about-philosophy__principle:has([data-static]) .p-about-philosophy__heading { align-self:end; }
+  .p-about-philosophy__principle-media[data-static] {
+    display:block;
+    position:relative;
+    grid-area:1 / 2 / 3;
+    width:min(100%,440px);
+    aspect-ratio:3 / 4;
+  }
+}
 .p-about-philosophy__principles[data-sculptures] .p-about-philosophy__principle {
   display: grid;
   scroll-margin-top: max(80px,9svh);

@@ -426,6 +426,7 @@ html[data-editing] .book-start { gap: 20px; }
 @media (max-width: 767px) {
   .book-shelf { display: block; }
   .book-display { position: relative; height: auto; padding: 115px 0 0; }
+  .book-display::before { inset-inline: calc(-1 * var(--grid-padding)); }
   .book-cover { width: min(60vw, 39svh, 300px); }
   .book-index { padding-top: 54px; }
   .book-imprint { margin-bottom: 16px; }

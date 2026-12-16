@@ -1,9 +1,7 @@
 import { gsap, ScrollTrigger } from '../gsap';
-import { isPhoneLayout } from '../env';
 
 const NUANCE_PARALLAX = 20;
 const NUANCE_DOTS_TURN = 360;
-const PHONE_MEDIA_MARGIN = '50% 0px';
 
 let stopLayers: (() => void) | null = null;
 let stopPrinciples: (() => void) | null = null;
@@ -31,11 +29,10 @@ const startPrinciples = async () => {
   if (id !== run) return;
   stopPrinciples = startAboutPrinciples();
   if (stopPrinciples) ScrollTrigger.refresh();
-  else watchPhoneMedia();
+  else watchPosters();
 };
 
-const watchPhoneMedia = () => {
-  if (!isPhoneLayout()) return;
+const watchPosters = () => {
   const boxes = [...document.querySelectorAll<HTMLElement>('.p-about-philosophy__principle-media')];
   if (!boxes.length) return;
   mediaObserver = new IntersectionObserver(
@@ -49,9 +46,12 @@ const watchPhoneMedia = () => {
         poster.src = poster.dataset.src ?? '';
       });
     },
-    { rootMargin: PHONE_MEDIA_MARGIN },
+    { rootMargin: '50% 0px' },
   );
-  boxes.forEach((box) => mediaObserver?.observe(box));
+  boxes.forEach(box => {
+    box.setAttribute('data-static', '');
+    mediaObserver?.observe(box);
+  });
 };
 
 const animateNuance = () => {

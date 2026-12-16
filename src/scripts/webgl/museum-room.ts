@@ -226,7 +226,13 @@ export async function buildMuseum(scene:T.Scene, previews:HTMLImageElement[], ca
     const thumb = new T.Texture();
     textures.push(thumb);
     const painting=panel(bay,printMaterial(thumb),0,height,.227,w,h);
-    void textureFromPicture(previews[i]).then(map=>{
+    const image=previews[i];
+    const responsive=!!image.srcset;
+    void textureFromPicture(image).catch(error=>{
+      if(signal.aborted || !responsive)throw error;
+      image.removeAttribute('srcset');
+      return textureFromPicture(image);
+    }).then(map=>{
       if(signal.aborted) {map.dispose();return;}
       map.colorSpace=T.SRGBColorSpace;
       map.anisotropy=6;

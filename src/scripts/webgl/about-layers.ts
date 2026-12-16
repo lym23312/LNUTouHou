@@ -56,8 +56,8 @@ class Stage {
   readonly scene = new Scene();
   readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
 
-  constructor(private container: HTMLElement) {
-    this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
+  constructor(private container: HTMLElement, canvas: HTMLCanvasElement, context: WebGL2RenderingContext) {
+    this.renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: true });
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
     container.appendChild(this.renderer.domElement);
@@ -77,6 +77,7 @@ class Stage {
 
   dispose() {
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
   }
 }
@@ -99,9 +100,8 @@ class LayerStack {
 
   constructor(private stage: Stage) {}
 
-  async init(image: HTMLImageElement) {
-    image.loading = 'eager';
-    this.texture = await textureFromPicture(image);
+  init(image: HTMLImageElement, texture: Texture) {
+    this.texture = texture;
     const initialAspect = textureAspect(this.texture);
     this.geometry = new PlaneGeometry(2 * initialAspect, 2);
     this.edges = new EdgesGeometry(this.geometry);
@@ -128,8 +128,10 @@ class LayerStack {
     this.stage.scene.add(this.group);
     this.update(0);
     image.addEventListener('load', async () => {
-      const next = await textureFromPicture(image);
-      if (this.dragAbort.signal.aborted) return next.dispose();
+      const src = image.currentSrc;
+      const next = await textureFromPicture(image).catch(() => null);
+      if (!next) return;
+      if (this.dragAbort.signal.aborted || image.currentSrc !== src) return next.dispose();
       this.texture.dispose();
       this.texture = next;
       for (const mesh of this.group.children) {
@@ -180,6 +182,15 @@ class LayerStack {
     const canvas = this.stage.renderer.domElement;
     const { signal } = this.dragAbort;
     const artwork = canvas.parentElement!.querySelector<HTMLAnchorElement>('a[data-view-art]')!;
+    canvas.tabIndex = 0;
+    canvas.setAttribute('role', 'button');
+    canvas.setAttribute('aria-label', '细看原作');
+    canvas.setAttribute('aria-haspopup', 'dialog');
+    canvas.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      if (!event.repeat) artwork.click();
+    }, { signal });
     const toggle = canvas.parentElement!.querySelector<HTMLButtonElement>('.layer-front')!;
     toggle.addEventListener('click', () => {
       if (!this.transition) Object.assign(this.targetAngle, this.angle);
@@ -265,9 +276,28 @@ const bindControls = (container: HTMLElement, stack: LayerStack) => {
 export const startAboutLayers = async () => {
   const container = document.querySelector<HTMLElement>('.p-about-introduction__layer');
   if (!container) return null;
-  const stage = new Stage(container);
+  const image = container.querySelector<HTMLImageElement>('img')!;
+  const link = container.querySelector<HTMLAnchorElement>('a[data-view-art]');
+  image.loading = 'eager';
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('webgl2', { antialias: true, alpha: true });
+  if (!context) {
+    if (link) link.hidden = false;
+    return null;
+  }
+  const texture = await textureFromPicture(image).catch(() => null);
+  if (!texture || !container.isConnected) {
+    texture?.dispose();
+    context.getExtension('WEBGL_lose_context')?.loseContext();
+    if (link) {
+      image.removeAttribute('srcset');
+      link.hidden = false;
+    }
+    return null;
+  }
+  const stage = new Stage(container, canvas, context);
   const stack = new LayerStack(stage);
-  await stack.init(container.querySelector<HTMLImageElement>('img')!);
+  stack.init(image, texture);
   bindControls(container, stack);
   container.setAttribute('data-webgl', 'on');
 

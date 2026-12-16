@@ -1,9 +1,7 @@
 export function setupArtDetail(detail: HTMLDialogElement, signal: AbortSignal, editing = false) {
   const picture = detail.querySelector<HTMLButtonElement>('.art-detail-picture')!;
-  const image = picture.querySelector('img')!;
   const viewport = detail.querySelector<HTMLElement>('.art-detail-scroll')!;
   const zoom = detail.querySelector<HTMLButtonElement>('[data-zoom]')!;
-  let current: HTMLImageElement | undefined;
 
   function setZoom(large: boolean) {
     viewport.classList.toggle('enlarged', large);
@@ -17,14 +15,15 @@ export function setupArtDetail(detail: HTMLDialogElement, signal: AbortSignal, e
     picture.style.setProperty('--natural', w + 'px');
   }
   function show(preview: string, full: HTMLImageElement, width: number, height: number, alt: string) {
-    current = full;
+    const image = new Image();
+    image.draggable = false;
     image.alt = alt;
     image.src = preview;
     picture.replaceChildren(image);
     setSize(width, height);
     setZoom(false);
     return full.decode().then(() => {
-      if (signal.aborted || !detail.open || current !== full) return;
+      if (signal.aborted || !detail.open || picture.firstElementChild !== image) return;
       full.alt = alt;
       picture.replaceChildren(full);
       setSize(full.naturalWidth, full.naturalHeight);
@@ -44,6 +43,9 @@ export function setupArtDetail(detail: HTMLDialogElement, signal: AbortSignal, e
   zoom.addEventListener('click', toggle, {signal});
   if (!editing) picture.addEventListener('click', toggle, {signal});
   detail.querySelector('[data-leave]')!.addEventListener('click', () => detail.close(), {signal});
+  detail.addEventListener('close', () => {
+    if (!detail.open) picture.replaceChildren();
+  }, {signal});
   viewport.addEventListener('click', event => { if (event.target === viewport) detail.close(); }, {signal});
   return { open, show };
 }
@@ -55,6 +57,14 @@ export function setupPrints(container: HTMLElement) {
   const credit = detail.querySelector<HTMLAnchorElement>('.art-detail-credit')!;
   const controller = new AbortController();
   const viewer = setupArtDetail(detail, controller.signal);
+  let pending: HTMLImageElement | undefined;
+  function cancelPending() {
+    if (pending && !pending.complete) pending.removeAttribute('src');
+    pending = undefined;
+  }
+  detail.addEventListener('close', () => {
+    if (!detail.open) cancelPending();
+  }, {signal:controller.signal});
   for (const link of links) {
     link.addEventListener('click', event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -64,18 +74,21 @@ export function setupPrints(container: HTMLElement) {
       credit.textContent = viewArt ?? '';
       if (profile) credit.href = profile;
       else credit.removeAttribute('href');
-      const full = new Image();
+      cancelPending();
+      const full = pending = new Image();
       full.draggable = false;
       full.src = link.href;
       viewer.open();
-      void viewer.show(thumb.currentSrc || thumb.src, full, Number(width) || thumb.naturalWidth,
-        Number(height) || thumb.naturalHeight, thumb.alt).catch(() => {
+      const preview = thumb.currentSrc || thumb.src || thumb.dataset.src || link.href;
+      void viewer.show(preview, full, Number(width) || thumb.naturalWidth || thumb.width,
+        Number(height) || thumb.naturalHeight || thumb.height, thumb.alt).catch(() => {
         // Leave the visible preview in place if the original is unavailable.
       });
     }, {signal:controller.signal});
   }
   return () => {
     controller.abort();
+    cancelPending();
     if (detail.open) detail.close();
   };
 }

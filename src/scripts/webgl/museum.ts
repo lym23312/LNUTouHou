@@ -186,6 +186,7 @@ export async function enterMuseum({room, stage, index, original, show, inspect, 
   }
 
   function travel(to:Pose, free:boolean, arrival=false) {
+    visiblePainting=-1;
     setWalk(free);
     if (free) room.setAttribute('data-away','');
     release();
@@ -510,7 +511,12 @@ export async function enterMuseum({room, stage, index, original, show, inspect, 
     dispose();
     return null;
   }
-  draw(performance.now());
+  try {
+    draw(performance.now());
+  } catch (error) {
+    dispose();
+    throw error;
+  }
   void nextFrame(signal).then(async()=>{
     await Promise.all([finishes,details,assets.horizon()]);
     await nextFrame(signal);

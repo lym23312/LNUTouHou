@@ -91,6 +91,7 @@ function read(article: HTMLElement, scroller: HTMLElement, resume: number, signa
   const ratio = article.querySelector<HTMLElement>('.book-page-ratio')!;
   const buttons = article.querySelectorAll<HTMLButtonElement>('[data-type-step]');
   const directory = article.querySelector<HTMLDialogElement>('#book-toc')!;
+  const readerScroll = editing ? undefined : window.lenis;
   const switchTheme = article.querySelector<HTMLButtonElement>('[data-night-switch]')!;
   const nightMode = (night: boolean) => {
     article.toggleAttribute('data-night', night);
@@ -104,11 +105,16 @@ function read(article: HTMLElement, scroller: HTMLElement, resume: number, signa
     if (!editing) localStorage.setItem(NIGHT, night ? '1' : '0');
   }, { signal });
   article.querySelector('[data-show-contents]')!.addEventListener('click', () => {
-    if (editing) directory.show();
-    else directory.showModal();
+    if (readerScroll) {
+      readerScroll.stop();
+      directory.showModal();
+    } else directory.show();
     const here = directory.querySelector<HTMLElement>('[aria-current="page"]')!;
     const list = directory.querySelector<HTMLElement>('.book-toc-body')!;
     list.scrollTop = here.offsetTop - (list.clientHeight - here.offsetHeight) / 2;
+  }, { signal });
+  directory.addEventListener('close', () => {
+    if (!directory.open) readerScroll?.start();
   }, { signal });
   directory.addEventListener('click', event => {
     const target = event.target as Element;
@@ -125,11 +131,15 @@ function read(article: HTMLElement, scroller: HTMLElement, resume: number, signa
     }, { signal });
   }
   const limit = () => Math.max(0, scroller.scrollHeight - scroller.clientHeight);
-  const fraction = () => Math.min(1, Math.max(0, scroller.scrollTop / (limit() || 1)));
+  const fraction = () => {
+    const end = limit();
+    if (!end || scroller.scrollTop >= end - 1) return 1;
+    return Math.max(0, scroller.scrollTop / end);
+  };
   const progress = () => {
-    const value = limit() ? fraction() : 1;
+    const value = fraction();
     bar.style.transform = `scaleX(${value})`;
-    const percentage = String(Math.round(value * 100));
+    const percentage = value === 1 ? '100' : String(Math.min(99, Math.round(value * 100)));
     if (bar.getAttribute('aria-valuenow') !== percentage) {
       bar.setAttribute('aria-valuenow', percentage);
       ratio.textContent = percentage + '%';
@@ -137,18 +147,17 @@ function read(article: HTMLElement, scroller: HTMLElement, resume: number, signa
   };
   const remember = () => {
     const value = fraction();
-    if (value > 0 && value < .999) {
+    if (value > 0 && value < 1) {
       localStorage.setItem(BOOKMARK, `${slug}:${value}`);
     } else if (localStorage.getItem(BOOKMARK)?.startsWith(slug + ':')) {
       localStorage.removeItem(BOOKMARK);
     }
   };
-  const position = (value: number) => {
-    if (editing) scroller.scrollTop = limit() * value;
-    else {
-      window.lenis!.resize();
-      window.lenis!.scrollTo(limit() * value, { immediate: true, force: true });
-    }
+  const position = (top: number) => {
+    if (readerScroll) {
+      readerScroll.resize();
+      readerScroll.scrollTo(top, { immediate: true, force: true });
+    } else scroller.scrollTop = top;
     progress();
   };
   const resizeType = (size: number) => {
@@ -158,25 +167,39 @@ function read(article: HTMLElement, scroller: HTMLElement, resume: number, signa
     });
   };
   const savedSize = Number(localStorage.getItem(TYPE_SIZE));
-  if (savedSize) resizeType(savedSize);
+  if (savedSize) resizeType(Math.max(MIN_SIZE, Math.min(MAX_SIZE, savedSize)));
   buttons.forEach(button => button.addEventListener('click', () => {
     const value = fraction();
-    const size = parseFloat(getComputedStyle(text).fontSize) + Number(button.dataset.typeStep);
+    const viewport = scroller.getBoundingClientRect();
+    const line = viewport.top + viewport.height / 2;
+    const anchor = document.elementFromPoint(viewport.left + viewport.width / 2, line)?.closest('.book-prose > p, .book-prose > h2');
+    const before = anchor?.getBoundingClientRect();
+    const requested = parseFloat(getComputedStyle(text).fontSize) + Number(button.dataset.typeStep);
+    const size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, requested));
     resizeType(size);
-    position(value);
+    if (anchor && before && value > 0 && value < 1) {
+      const after = anchor.getBoundingClientRect();
+      const offset = (line - before.top) / before.height;
+      position(scroller.scrollTop + after.top + offset * after.height - line);
+    } else {
+      position(limit() * value);
+    }
     if (!editing) localStorage.setItem(TYPE_SIZE, String(size));
   }, { signal }));
-  position(resume);
+  position(limit() * resume);
   if (resume) {
     const y = scroller.scrollTop;
     document.fonts.ready.then(() => {
-      if (!signal.aborted && scroller.scrollTop === y) position(resume);
+      if (!signal.aborted && scroller.scrollTop === y) position(limit() * resume);
     });
   }
   scroller.addEventListener('scroll', progress, { passive: true, signal });
   if (!editing) {
     scroller.addEventListener('scrollend', remember, { signal });
     window.addEventListener('pagehide', remember, { signal });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) remember();
+    }, { signal });
   }
   const observer = new ResizeObserver(progress);
   observer.observe(scroller);

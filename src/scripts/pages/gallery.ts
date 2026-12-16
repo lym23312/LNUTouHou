@@ -38,6 +38,11 @@ export const gallery = {
     const zoomButtons = Array.from(plan.querySelectorAll<HTMLButtonElement>('[data-plan-zoom]'));
     const events = new AbortController();
     const {signal} = events;
+    for (const image of [flat,...thumbs]) {
+      const useBasePreview=()=>image.removeAttribute('srcset');
+      if (image.complete && !image.naturalWidth) useBasePreview();
+      image.addEventListener('error',useBasePreview,{signal});
+    }
     const viewer = setupArtDetail(detail, signal, !!replaceImage);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const params = new URLSearchParams(location.search);
@@ -63,13 +68,17 @@ export const gallery = {
     const description = () => `${artists[active].textContent} · 第 ${active+1} 幅`;
     function original(src:string) {
       let item=originals.get(src);
-      if (!item) {
+      if (!item || (item.complete && !item.naturalWidth)) {
         item=new Image();
         item.decoding='async';
         item.draggable=false;
         item.src=src;
         originals.set(src,item);
-        if (originals.size>3) originals.delete(originals.keys().next().value!);
+        if (originals.size>3) {
+          const [oldest,image]=originals.entries().next().value!;
+          if(!image.complete)image.removeAttribute('src');
+          originals.delete(oldest);
+        }
       }
       return item;
     }
@@ -87,7 +96,7 @@ export const gallery = {
         if (signal.aborted || artworks[active]!==art) return;
         flat.src=full.src;
         flat.removeAttribute('srcset');
-      },()=>{ originals.delete(art.src); });
+      },()=>{ if(originals.get(art.src)===full) originals.delete(art.src); });
     }
     const busy = () => plan.open || detail.open || !!room.closest('[inert]') || !!document.querySelector('#collection-editor[open],#exhibition-editor[open]');
     const typing = (e:Event) => e.target instanceof Element && !!e.target.closest('select,[data-edit],#edit-tools,#edit-font-panel,#collection-editor,#exhibition-editor');
@@ -178,7 +187,13 @@ export const gallery = {
       }
       room.dataset.mode = museum ? '3d' : 'flat';
       tour.hidden = !museum;
-      if (!museum) showFlatOriginal();
+      if (!museum) {
+        plan.close();
+        room.removeAttribute('data-away');
+        room.removeAttribute('data-walk');
+        room.removeAttribute('data-reading');
+        showFlatOriginal();
+      }
       else {
         fallback.disabled=true;
         if (reduced) fallback.hidden=true;
@@ -194,9 +209,10 @@ export const gallery = {
       pages.hidden = length===1;
       pages.querySelector('span')!.textContent = (page+1)+' / '+length;
       const alt = description()+(length>1?' · '+(page+1):'');
-      const thumb = item===art ? thumbs[active].currentSrc || item.preview : item.preview;
-      void viewer.show(thumb, original(item.src), item.width, item.height, alt)
-        .catch(()=>{ originals.delete(item.src); });
+      const thumb = item===art && thumbs[active].naturalWidth ? thumbs[active].currentSrc || item.preview : item.preview;
+      const full = original(item.src);
+      void viewer.show(thumb, full, item.width, item.height, alt)
+        .catch(()=>{ if(originals.get(item.src)===full) originals.delete(item.src); });
     }
     function openPicture() {
       const art = artworks[active];

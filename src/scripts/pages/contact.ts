@@ -3,12 +3,13 @@ import { afterCanvasFonts } from '../canvas-fonts';
 
 let stop: (() => void) | undefined;
 
-async function copyNumber(value: string) {
+async function copyNumber(value: string, isCurrent: () => boolean) {
   if (navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(value);
       return true;
     } catch {
+      if (!isCurrent()) return false;
     }
   }
   const field = document.createElement('textarea');
@@ -38,14 +39,17 @@ export const contact = {
     const success = document.querySelector<HTMLElement>('[data-copy-success]')!;
     const failure = document.querySelector<HTMLElement>('[data-copy-failure]')!;
     let timer: number;
+    let latestCopy = 0;
 
     const dismiss = () => {
       button.removeAttribute('data-copied');
       success.hidden = failure.hidden = true;
     };
     const copy = async () => {
-      const copied = await copyNumber(number.textContent!.trim());
-      if (!button.isConnected) return;
+      const attempt = ++latestCopy;
+      const isCurrent = () => attempt === latestCopy && button.isConnected;
+      const copied = await copyNumber(number.textContent!.trim(), isCurrent);
+      if (!isCurrent()) return;
       clearTimeout(timer);
       dismiss();
       if (copied) button.setAttribute('data-copied', '');
@@ -56,6 +60,7 @@ export const contact = {
 
     button.addEventListener('click', copy);
     stop = () => {
+      latestCopy++;
       stopGreeting();
       button.removeEventListener('click', copy);
       clearTimeout(timer);
@@ -126,6 +131,7 @@ export function setupGreeting(copyButton?: HTMLButtonElement) {
   button.addEventListener('click',toggle,{signal});
   copyButton?.addEventListener('click',toggle,{signal});
   logo.addEventListener('load',rebuild,{signal});
+  logo.addEventListener('error',rebuild,{signal});
   if (logo.complete) rebuild();
   const edits = new MutationObserver(rebuild);
   if (source.querySelector('[data-edit]')) {

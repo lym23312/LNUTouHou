@@ -5,7 +5,7 @@ import {
   PlaneGeometry,
   Scene,
   ShaderMaterial,
-  Texture,
+  type Texture,
   Vector2,
   WebGLRenderer,
   MathUtils,
@@ -13,6 +13,7 @@ import {
 import type Swup from 'swup';
 import type { Visit } from 'swup';
 import { gsap } from './gsap';
+import { textureFromPicture } from './webgl/picture-texture';
 
 const FLIGHT = { duration: 1.4, ease: 'power3.inOut', arc: 0.4 };
 const FADE_OUT = { duration: 0.2, easing: 'ease-out' };
@@ -95,7 +96,7 @@ const resetPageTransition = () => {
   root.style.removeProperty('--page-transition-easing');
 };
 
-const createFlight = (image: HTMLImageElement) => {
+const createFlight = (image: HTMLImageElement, texture: Texture) => {
   const canvas = document.createElement('canvas');
   canvas.className = 'c-feature-flight';
   canvas.setAttribute('aria-hidden', 'true');
@@ -105,6 +106,7 @@ const createFlight = (image: HTMLImageElement) => {
   try {
     renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   } catch {
+    texture.dispose();
     canvas.remove();
     return null;
   }
@@ -115,7 +117,6 @@ const createFlight = (image: HTMLImageElement) => {
   const camera = new PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, 1, 5000);
   camera.position.z = window.innerHeight / 2 / Math.tan(MathUtils.degToRad(FOV / 2));
 
-  const texture = new Texture(image);
   texture.minFilter = LinearFilter;
   texture.generateMipmaps = false;
   texture.needsUpdate = true;
@@ -177,6 +178,7 @@ const createFlight = (image: HTMLImageElement) => {
       material.dispose();
       texture.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       canvas.remove();
     },
   };
@@ -202,20 +204,19 @@ const releaseLanding = () => {
 
 export const flightDone = () => landing ?? Promise.resolve();
 
-const takeOff = (visit: Visit) => {
+const takeOff = async (visit: Visit) => {
   const link = visit.trigger.el?.closest('.l-footer__feature');
-  if (!link) return;
+  if (!link || !visit.animation.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const image = link.querySelector<HTMLImageElement>('.l-footer__image');
-  if (!image?.complete) return;
+  if (!image?.complete || !image.naturalWidth) return;
+  const texture = await textureFromPicture(image).catch(() => null);
+  if (!texture) return;
+  if (visit.done || !image.isConnected) return texture.dispose();
+  flight = createFlight(image, texture);
+  if (!flight) return;
   window.lenis?.stop();
   setPageTransition(FADE_OUT);
   holdUntilLanded();
-  flight = createFlight(image);
-  if (!flight) {
-    resetPageTransition();
-    releaseLanding();
-    window.lenis?.start();
-  }
 };
 
 const touchDown = async () => {
@@ -227,16 +228,18 @@ const touchDown = async () => {
     resetPageTransition();
     releaseLanding();
     active.destroy();
+    window.lenis?.start();
     return;
   }
-  window.lenis?.stop();
+  const scroll = window.lenis;
+  scroll?.stop();
   await active.flyTo(target);
   releaseLanding();
   setPageTransition(FADE_IN);
   gsap.delayedCall(FADE_IN.duration, () => {
     resetPageTransition();
     active.destroy();
-    window.lenis?.start();
+    if (window.lenis === scroll && !document.querySelector('#mobile-menu[data-open]')) scroll?.start();
   });
 };
 
