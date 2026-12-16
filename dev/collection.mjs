@@ -2,14 +2,11 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { artistProfile } from '../src/data/site.ts';
 
 const file = resolve('content/museum.json');
 const folder = resolve('public/images/collection');
 const prefix = '/images/collection/';
-
-export function readPixiv() {
-  return JSON.parse(readFileSync(resolve('content/pixiv.json'), 'utf8')).works;
-}
 
 export function readMuseum() {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { added: [], changes: {} };
@@ -28,8 +25,10 @@ export async function saveDisplay(display, works, capacity, {reject, replaceFile
 
 export function replacedOriginals() {
   const { changes } = readMuseum();
-  return readPixiv().filter(item => changes[item.id]?.src || changes[item.id]?.url !== undefined)
-    .map(item => ({...item, source:'pixiv', pixivId:item.id, id:'pixiv-' + item.id, field:'original.' + item.id}));
+  const paintings = JSON.parse(readFileSync(resolve('src/data/exhibition.json'), 'utf8'));
+  return paintings.filter(item => changes[item.id])
+    .map(item => ({...item, source:'local', artist:artistProfile.name, url:artistProfile.url,
+      id:'original-' + item.id, field:'original.' + item.id}));
 }
 
 async function upload(image, { validateImage, reject, replaceFile }) {
@@ -62,19 +61,19 @@ export async function saveArtwork(form, works, restored, helpers) {
   let current = works.find(item => item.id === id);
   if (id && !current) reject(404, '展品已变更，请刷新美术馆。');
   const reference = value('reference');
-  const match = (reference.startsWith('pixiv-') ? replacedOriginals() : works).find(item => item.id === reference);
-  if (reference && !match) reject(404, '收藏中没有这件作品。');
+  const restore = reference.startsWith('original-');
+  const match = (restore ? replacedOriginals() : works).find(item => item.id === reference);
+  if (reference && !match) reject(404, '馆藏中没有这件作品。');
+  if (restore && reference !== 'original-' + id) reject(400, '请选择当前画作的原图。');
   const image = form.get('image');
   if (image && !(image instanceof File)) reject(400, '请选择需要上传的图片。');
   if (!image && !match && !current) reject(400, '请选择图片或馆藏作品。');
-  const title = value('title'), artist = value('artist'), url = value('url');
-  if (!title || !artist) reject(400, '请填写作品名和画师。');
-  if (url && (!URL.canParse(url) || !['https:', 'http:'].includes(new URL(url).protocol))) {
-    reject(400, '请填写完整的作品网址。');
-  }
-  const tags = [...new Set(value('tags').split(/[,，\n]/u).map(t => t.trim().replace(/^#+/u,'').trim()).filter(Boolean))];
+  const artist = value('artist');
+  const profile = /^https:\/\/(?:www\.)?pixiv\.net\/(?:[a-z]{2}\/)?users\/(\d+)\/?$/i.exec(value('url'));
+  if (!artist || !profile) reject(400, '请填写画师和完整的 Pixiv 主页网址。');
+  const url = 'https://www.pixiv.net/users/' + profile[1];
   const museum = readMuseum();
-  const move = !image && match && !reference.startsWith('pixiv-');
+  const move = !image && match && !restore;
   const replacement = !move && (image || match);
   if (move) {
     if (!current) return { id:reference, clearText:[], unchanged:true };
@@ -89,26 +88,16 @@ export async function saveArtwork(form, works, restored, helpers) {
   }
   const change = {};
   const clearText = [];
-  if (replacement || current.title !== title) {
-    change.title = title;
+  if (replacement) {
+    change.title = image ? artist + ' 的画作' : match.title;
     if (current) clearText.push(current.field + '.title');
   }
   if (replacement || current.artist !== artist) {
     change.artist = artist;
     if (current) clearText.push(current.field + '.role');
   }
-  const source = match ?? (image ? undefined : current);
-  const pixivId = source?.source === 'pixiv' && source.url === url ? (source.pixivId ?? source.id) : null;
-  if (replacement || JSON.stringify(current.tags) !== JSON.stringify(tags)) {
-    change.tags = tags;
-    const original = pixivId && readPixiv().find(item => item.id === pixivId);
-    change.followTags = !!original && JSON.stringify(original.tags) === JSON.stringify(tags);
-  }
   if (replacement || current.url !== url) {
-    if (current) clearText.push(current.field + '.sourceLabel');
-    Object.assign(change, { url, source:pixivId ? 'pixiv' : 'local', pixivId });
-    change.userId = pixivId ? source.userId : null;
-    change.originalTags = pixivId ? (source.originalTags ?? source.tags) : [];
+    Object.assign(change, { url, source:'local' });
   }
   if (image) {
     Object.assign(change, await upload(image, helpers));
@@ -123,7 +112,9 @@ export async function saveArtwork(form, works, restored, helpers) {
     if (move) await replaceFile(file, JSON.stringify(museum, null, 2) + '\n');
     return { id:key, clearText, unchanged:true };
   }
-  if (!id) {
+  if (restore && !image && artist===match.artist && url===match.url) {
+    delete museum.changes[id];
+  } else if (!id) {
     museum.added.push({ id:key, ...change });
   } else {
     const prior = restored?.includes(id) ? {} : museum.changes[id];

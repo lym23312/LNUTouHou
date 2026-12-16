@@ -1,13 +1,136 @@
 {
   "fields": {
     "about.introduction.description": {
-      "font": "serif"
+      "font": "mincho",
+      "text": "Hi！这里是HDC，没想到您竟然能找到这里，很高兴认识你！\n说起来，您还记得自己当初是怎么入坑东方的吗？\n有时候我会想，要是能和同好们更多的交流就好了，闲下来的时候还能约着一起去TH活动玩。\n辽宁大学东方社就是这样的地方，起初大家因为喜欢东方，又恰好在同一所学校读书而结缘，后来认识的人渐渐多了，也有了许多来自其他学校、其他地方的朋友。现在，我们之间的缘分早已不局限于一所大学了。"
     },
     "about.profile.name.value": {
       "text": "LNU 东方社"
     },
     "contact.title": {
       "font": "mincho"
+    },
+    "home.title": {
+      "text": "LNU TOUHOU CLUB",
+      "font": "sans"
+    },
+    "home.tagline": {
+      "text": "秘封倶楽部へようこ",
+      "font": "local:700:Kozuka Mincho Pro"
+    },
+    "hero.aboutHero.title": {
+      "text": "关于社团"
+    },
+    "hero.aboutHero.description": {
+      "text": "你好，很高兴能在这里能与你相识!\n在这科学的世纪，我们依旧热衷于寻找幻想",
+      "font": "mincho"
+    },
+    "about.introduction.title": {
+      "text": "关于辽宁大学东方社"
+    },
+    "about.philosophy.description": {
+      "text": "我们希望这里能够成为一个让大家认识彼此的地方，聊聊自己喜欢的东西，也分享一些自己的创作。当然，你也完全可以什么都不做，偶尔水水群也是很轻松惬意的哦。",
+      "font": "mincho"
+    },
+    "about.aboutPhilosophy1.japanese": {
+      "text": "让幻想乡更自由"
+    },
+    "about.aboutPhilosophy1.paragraph.1": {
+      "text": "\n\n社团是大家的社团，幻想乡也是大家的幻想乡。",
+      "font": "mincho"
+    },
+    "about.aboutPhilosophy1.paragraph.0": {
+      "text": "我们希望这里能够成为一个更加自由、开放的东方同好社区。我们拒绝一切小圈子里的土皇帝，也反对任何人凭借自己的资历和地位自视甚高。",
+      "font": "mincho"
+    },
+    "about.aboutPhilosophy2.japanese": {
+      "text": "让幻想继续"
+    },
+    "about.aboutPhilosophy2.paragraph.0": {
+      "text": "东方能够走到今天，离不开这么多年来同好们的创作。我们也希望社团里能有更多人去写些什么、画些什么，或者做些自己感兴趣的东西。",
+      "font": "mincho"
+    },
+    "about.aboutPhilosophy2.paragraph.1": {
+      "text": "不必担心自己的水平如何，也不必拘泥于所谓的圈内规矩。",
+      "font": "mincho"
+    },
+    "about.aboutPhilosophy2.paragraph.2": {
+      "text": "有了什么有意思的想法，就尽管去尝试吧！",
+      "font": "mincho"
+    },
+    "about.aboutPhilosophy3.japanese": {
+      "text": "为了更好的东北东方"
+    },
+    "about.aboutPhilosophy3.paragraph.0": {
+      "text": "我们大多数人因辽大而结缘，也希望能够为整个东北的东方同人社区做些力所能及的事情。希望今后东北能有更多的同人创作、更多的活动，也希望各地的同好能够有更多交流的机会。",
+      "font": "mincho"
+    },
+    "about.aboutPhilosophy3.paragraph.1": {
+      "text": "只要有需要，辽车也随时准备为此贡献自己的一份力量。",
+      "font": "mincho"
+    },
+    "about.aboutPhilosophy4.japanese": {
+      "text": "让这份缘分长久一些"
+    },
+    "about.aboutPhilosophy4.paragraph.0": {
+      "text": "我们总有一天会毕业，也会各自去往不同的地方。",
+      "font": "mincho"
+    },
+    "about.aboutPhilosophy4.paragraph.1": {
+      "text": "建立社团网站的初衷也是想要记录当下，社团会有一届又一届的新人，",
+      "font": "mincho"
+    },
+    "about.aboutPhilosophy4.paragraph.2": {
+      "text": "我们也希望后来的人能够接续前人，未来也继续去建设这个社团，",
+      "font": "mincho"
+    },
+    "about.aboutPhilosophy4.paragraph.3": {
+      "text": "把它办得比我们现在更好。",
+      "font": "mincho"
+    },
+    "about.identity.0": {
+      "text": "热爱与幻想",
+      "font": "mincho"
+    },
+    "about.identity.1": {
+      "font": "mincho"
+    },
+    "about.identity.2": {
+      "font": "mincho"
+    },
+    "gallery.title": {
+      "text": "于现世相识，于幻想中相逢",
+      "font": "mincho"
+    },
+    "about.reel.line2": {
+      "text": "Qiongyoo· Pixiv",
+      "font": "mincho"
+    },
+    "gallery.note": {
+      "text": "目前我们正在与 Qiongyoo 老师合作，老师的东方油画作品实在是非常漂亮。也希望今后能够有更多的机会与各位创作者合作，让更多优秀的同人作品在这里与大家见面。当然，我们也希望社团能够逐渐有自己的创作产出，说不定哪一天，这个网站上就会出现你的作品呢？\n\n欢迎各位进群投稿！",
+      "font": "mincho"
+    },
+    "about.why.title": {
+      "text": "关于创作与合作"
+    },
+    "about.profile.partner.label": {
+      "text": "现任社长"
+    },
+    "contact.description": {
+      "text": "如果您喜欢东方，并想要加入我们，请点击加入我们！",
+      "font": "mincho"
+    },
+    "nav.service": {
+      "text": "Aya杂感记录"
+    },
+    "heading.archive": {
+      "text": ""
+    },
+    "heading.dispatch": {
+      "text": ""
+    },
+    "heading.navigation": {
+      "text": ""
     }
   },
   "pictures": {}

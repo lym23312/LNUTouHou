@@ -60,12 +60,11 @@ html[data-editing]:has(#house-plan[open]) .l-header {visibility:hidden;}
 html[data-editing] .art-room:has(#house-plan[open]) :is(.art-label,.museum-areas,.art-base) {visibility:hidden;}
 html[data-editing] .art-detail {height:100%;z-index:6;}
 html[data-editing] .art-detail[open] {position:absolute; }
-html[data-editing] .art-title {cursor:text;}
 html[data-editing] .art-note summary::after {padding-inline:8px;}
 html[data-editing] .museum-tour span {pointer-events:auto;}
 html[data-editing] .art-note {pointer-events:auto;}
 html[data-editing] :is(.museum-tour,[data-zoom]) {padding-inline:12px;}
-html[data-editing] .art-room :is(.art-title,.art-credit) {pointer-events:auto;}
+html[data-editing] .art-room .art-credit {pointer-events:auto;}
 .edit-gallery {margin:32px var(--grid-padding);font:var(--edit-ui);}
 .edit-gallery summary {cursor:pointer;width:max-content;padding:12px 0;}
 .edit-gallery-row {display:grid;gap:12px;grid-template-columns:repeat(6,minmax(0,1fr));}
@@ -295,11 +294,9 @@ html[data-editing] [data-edit-art][data-drag] { outline:2px solid var(--edit-acc
 #collection-editor form { padding:18px 26px 24px; }
 #collection-editor :is(header,footer) { display:flex; justify-content:space-between; align-items:center; gap:14px; }
 #collection-editor h2 { font:400 22px/1.4 var(--font-reading); }
-#collection-editor [data-sync-pixiv] { margin-left:auto; color:#ccc; min-height:44px; }
-#collection-editor [data-sync-pixiv]:disabled { opacity:.5; }
-#collection-editor .collection-sync { color:#ccc; padding:10px 0; border-top:1px solid #444; }
+#collection-editor [data-restore-original] { justify-self:start; color:#ccc; min-height:44px; text-decoration:underline; text-underline-offset:4px; }
 #collection-editor [data-art-close] { font:300 24px/1 var(--font-ui); width:44px; height:44px; margin-right:-12px; }
-#collection-editor :is(input,textarea,button):focus-visible { outline:1px solid #ccc; outline-offset:3px; }
+#collection-editor :is(input,button):focus-visible { outline:1px solid #ccc; outline-offset:3px; }
 #collection-editor .collection-layout {
   display:grid;
   grid-template-columns:1fr 1fr;
@@ -312,7 +309,7 @@ html[data-editing] [data-edit-art][data-drag] { outline:2px solid var(--edit-acc
   grid-template-rows:minmax(0,1fr) auto;
   overflow:hidden;
   min-width:0;
-  min-height:140px;
+  min-height:220px;
   background:#080808;
   border:1px solid #303030;
 }
@@ -320,9 +317,9 @@ html[data-editing] [data-edit-art][data-drag] { outline:2px solid var(--edit-acc
 .collection-file span { grid-row:2; display:grid; place-items:center; min-height:44px; padding:8px; background:#222; }
 .collection-file img[hidden]+span { grid-row:1 / -1; align-self:center; background:none; }
 .collection-file:hover span { background:#333; }
-.collection-fields { display:grid; gap:14px; min-width:0; }
+.collection-fields { display:grid; align-content:center; gap:14px; min-width:0; }
 .collection-fields label { display:grid; gap:3px; color:#b2b2b2; min-width:0; }
-.collection-fields :is(input,textarea) {
+.collection-fields input {
   min-width:0;
   width:100%;
   color:#fafafa;
@@ -332,14 +329,14 @@ html[data-editing] [data-edit-art][data-drag] { outline:2px solid var(--edit-acc
   background:transparent;
   font:400 15px/1.5 var(--font-ui);
 }
-.collection-fields textarea { resize:vertical; }
 .collection-lookup { position:relative; min-width:0; }
 .collection-results {
   position:absolute;
+  z-index:1;
   width:100%;
   left:0; top:100%;
   background:#212121;
-  max-height:min(40svh,286px);
+  max-height:min(32svh,180px);
   overscroll-behavior:contain;
   overflow:auto;
   padding:6px;
@@ -362,9 +359,9 @@ html[data-editing] [data-edit-art][data-drag] { outline:2px solid var(--edit-acc
 @media(max-width:640px) {
   #collection-editor form { padding:10px 18px 18px; }
   #collection-editor .collection-layout { grid-template-columns:1fr; margin:10px 0 18px; gap:18px; }
-  #collection-editor .collection-file { height:23svh; }
+  #collection-editor .collection-file { min-height:140px; height:23svh; }
   #collection-editor .collection-fields { gap:11px; }
-  #collection-editor :is(input,textarea) { font-size:16px; }
+  #collection-editor input { font-size:16px; }
 }
 
 #exhibition-editor {
@@ -435,9 +432,7 @@ html[data-editing] [data-edit-art][data-drag] { outline:2px solid var(--edit-acc
 }
 .exhibition-filter label { display:flex; min-width:0; flex:1; align-items:center; gap:10px; }
 .exhibition-filter svg { flex:none; }
-.exhibition-filter input { width:100%; min-width:0; }
-.exhibition-filter :is(input,select) { height:44px; font-size:15px; padding-inline:4px; }
-.exhibition-filter select { cursor:pointer; appearance:auto; background:#141414; }
+.exhibition-filter input { width:100%; min-width:0; height:44px; font-size:15px; padding-inline:4px; }
 .exhibition-filter output { min-width:54px; text-align:right; color:#aaa; white-space:nowrap; }
 .exhibition-grid {
   display:grid;
@@ -461,14 +456,13 @@ html[data-editing] [data-edit-art][data-drag] { outline:2px solid var(--edit-acc
   padding:6px 8px;
   font-variant-numeric:tabular-nums;
 }
-.exhibition-positions button span:last-child, .exhibition-grid :is(span,small) {
+.exhibition-positions button span:last-child, .exhibition-grid span {
   display:block;
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
 }
 .exhibition-grid span { margin-block:10px 4px; font:400 15px/1.45 var(--font-mincho); }
-.exhibition-grid small { color:#bbb; font-size:12px; }
 .exhibition-grid button:hover { background:#303030; }
 #exhibition-editor footer { border-top:1px solid #393939; }
 #exhibition-editor footer p { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -496,7 +490,7 @@ html[data-editing] [data-edit-art][data-drag] { outline:2px solid var(--edit-acc
   .exhibition-positions button span:last-child { display:none; }
   .exhibition-positions img { width:100%; height:48px; }
   .exhibition-filter { padding-block:2px; gap:7px; }
-  .exhibition-filter :is(input,select) { font-size:16px; }
+  .exhibition-filter input { font-size:16px; }
   .exhibition-filter output { min-width:auto; }
   .exhibition-grid { grid-template-columns:repeat(auto-fill,minmax(min(128px,100%),1fr)); gap:12px 6px; }
   #exhibition-editor footer { flex-wrap:wrap; justify-content:space-between; row-gap:4px; padding-bottom:max(10px,env(safe-area-inset-bottom)); }

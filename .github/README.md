@@ -23,7 +23,7 @@ npm run dev
 | 样式与交互 | `src/styles/`、`src/scripts/pages/` |
 | 首页画带与三维艺术馆 | `src/scripts/webgl/` |
 | 社团资料、文章与默认展品 | `src/data/site.ts`、`src/data/essays.json`、`src/data/exhibition.json` |
-| 页面编辑记录与图库 | `content/edits.json`、`content/pixiv.json` |
+| 页面编辑记录与布展 | `content/edits.json`、`content/museum.json`（首次调整画作或布展后生成） |
 | 图片、字体与图标 | `public/` |
 | 本地编辑器与构建脚本 | `dev/`、`scripts/` |
 

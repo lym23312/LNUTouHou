@@ -18,6 +18,7 @@ export const gallery = {
     const tabs = Array.from(rail.querySelectorAll('button'));
     const signature = find('.art-signature');
     const captions = Array.from(signature.querySelectorAll<HTMLElement>('[data-caption]'));
+    const artists = signature.querySelectorAll<HTMLAnchorElement>('.art-credit');
     const numbers = room.querySelectorAll<HTMLElement>('.art-number b');
     const detail = find<HTMLDialogElement>('.art-detail');
     const credits = detail.querySelectorAll<HTMLAnchorElement>('.art-detail-credit');
@@ -25,7 +26,6 @@ export const gallery = {
     const image = picture.querySelector('img')!;
     const viewport = find('.art-detail-scroll');
     const zoom = find<HTMLButtonElement>('[data-zoom]');
-    const tags = find('.art-tags');
     const pages = find('.art-pages');
     const tour = find<HTMLButtonElement>('[data-explore]');
     const fallback = find<HTMLButtonElement>('.art-flat');
@@ -59,7 +59,13 @@ export const gallery = {
       detailPage: detail.open ? page : undefined,
     });
     let lastWheel = -600, wheel = 0;
-    const activeTitle = () => captions[active].querySelector('.art-title')!.textContent!;
+    const description = () => `${artists[active].textContent} · 第 ${active+1} 幅`;
+    function visitArtist(index:number) {
+      const link = artists[index];
+      if (!link.href) return false;
+      link.click();
+      return true;
+    }
     const busy = () => plan.open || detail.open || !!room.closest('[inert]') || !!document.querySelector('#collection-editor[open],#exhibition-editor[open]');
     const typing = (e:Event) => e.target instanceof Element && !!e.target.closest('select,[data-edit],#edit-tools,#edit-font-panel,#collection-editor,#exhibition-editor');
 
@@ -71,7 +77,8 @@ export const gallery = {
       room.dataset.currentArt = art.id;
       if (!museum) {
         flat.src = room.dataset.mode === 'flat' ? art.src : art.preview;
-        flat.alt = activeTitle();
+        flat.alt = description();
+        fallback.setAttribute('aria-label', replaceImage ? '替换画作' : art.url ? `访问 ${art.artist} 的主页` : '细看原作');
       }
       tabs[prev].setAttribute('aria-current','false');
       numbers[prev].hidden = captions[prev].hidden = true;
@@ -127,7 +134,7 @@ export const gallery = {
         if (signal.aborted) return;
         const view = await enterMuseum({
           room, stage, index:initial, busy, routeSignal:signal,
-          show:display, inspect:openPicture, onArea, replacePicture, startArea,
+          show:display, inspect:openPicture, visitArtist, onArea, replacePicture, startArea,
           resume:restored>=0 ? saved?.view : undefined,
           onVisit:area=>updateUrl('room',rooms[area].key),
           replace:replaceImage ? i=>replaceImage(artworks[i].id) : undefined,
@@ -168,7 +175,7 @@ export const gallery = {
       const item = art.pages?.[page] ?? art;
       pages.hidden = length===1;
       pages.querySelector('span')!.textContent = (page+1)+' / '+length;
-      image.alt = activeTitle()+(length>1?' · '+(page+1):'');
+      image.alt = description()+(length>1?' · '+(page+1):'');
       image.src = item.src;
       setSize(item.width,item.height);
       setZoom(false);
@@ -179,16 +186,6 @@ export const gallery = {
       else picture.removeAttribute('href');
       credits.forEach((el,i)=>el.hidden=i!==active);
       if (replaceImage) image.dataset.editArt = art.id;
-      tags.replaceChildren(...art.tags.map(tag=>{
-        const link=document.createElement('a');
-        link.textContent=tag;
-        link.href='/works/?tag='+encodeURIComponent(tag);
-        link.setAttribute('data-no-preload','');
-        if (replaceImage) {link.dataset.editLink='';link.href+='&edit=1';}
-        return link;
-      }));
-      tags.hidden=!art.tags.length;
-      tags.scrollLeft=0;
       showPage(0);
       if (replaceImage) detail.show();
       else detail.showModal();
@@ -260,9 +257,7 @@ export const gallery = {
     }
     tabs.forEach((tab,i)=>tab.addEventListener('click',()=>choose(i),{signal}));
     tour.addEventListener('click',()=>museum?.toggle(),{signal});
-    signature.addEventListener('click',e=>{
-      if((e.target as Element).closest('[data-inspect]')) openPicture();
-    },{signal});
+    find('[data-inspect]').addEventListener('click',openPicture,{signal});
     room.querySelectorAll<HTMLButtonElement>('[data-delta]').forEach(button=>{
       button.addEventListener('click',()=>choose(active+Number(button.dataset.delta)),{signal});
     });
@@ -298,7 +293,10 @@ export const gallery = {
         choose(active+Math.sign(wheel));
       }
     },{passive:false,signal});
-    fallback.addEventListener('click',()=>replaceImage ? replaceImage(artworks[active].id) : openPicture(),{signal});
+    fallback.addEventListener('click',()=>{
+      if (replaceImage) replaceImage(artworks[active].id);
+      else if (!visitArtist(active)) openPicture();
+    },{signal});
     display(active,true);
     void mount();
     cleanup=()=>{

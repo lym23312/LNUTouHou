@@ -84,11 +84,6 @@ export const about = {
     startLayers();
     startPrinciples();
     animateNuance();
-    const video = document.querySelector<HTMLVideoElement>('.p-about-why-web__nuance video');
-    if (video?.currentSrc) {
-      video.muted = true;
-      video.play().catch(() => {});
-    }
   },
   leave() {
     mediaObserver?.disconnect();

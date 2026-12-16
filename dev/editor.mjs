@@ -261,13 +261,13 @@ export const localEditor = {
   hooks: {
     'astro:config:setup'({ command, updateConfig }) {
       if (command !== 'dev') return;
-      const ignored = ['edits','museum','pixiv'].map(name => '**/content/'+name+'.json*')
-        .concat(['edits','collection','pixiv'].map(name => '**/public/images/'+name+'/**'));
+      const ignored = ['edits','museum'].map(name => '**/content/'+name+'.json*')
+        .concat(['edits','collection'].map(name => '**/public/images/'+name+'/**'));
       updateConfig({ output: 'server', vite: { server: { watch: { ignored } } } });
     },
     'astro:server:setup'({ server }) {
       server.middlewares.use('/images', async (req, res, next) => {
-        const file = /^\/((?:edits\/\d+|collection\/[a-f0-9]+(?:-preview)?|pixiv\/\d+_p\d+-[a-f0-9]+(?:-s)?)\.(jpg|png|gif|webp|avif))$/.exec(req.url.split('?')[0]);
+        const file = /^\/((?:edits\/\d+|collection\/[a-f0-9]+(?:-preview)?)\.(jpg|png|gif|webp|avif))$/.exec(req.url.split('?')[0]);
         if (!file) return next();
         try {
           const bytes = await readFile(join('public/images', file[1]));
@@ -278,7 +278,6 @@ export const localEditor = {
       });
 
       let queue = Promise.resolve();
-      let syncing = false;
       server.middlewares.use('/__edit', (req, res) => {
         const { host, origin } = req.headers;
         const reply = (status, data) => {
@@ -304,21 +303,6 @@ export const localEditor = {
             list => reply(200, list),
             err => reply(err.status ?? 500, { error: err.message }),
           );
-          return;
-        }
-        if (req.url === '/pixiv-sync') {
-          if (req.headers['x-editor-page'] !== '/gallery/') return reply(400, { error:'请从美术馆同步收藏。' });
-          if (syncing) return reply(409, { error:'正在同步 Pixiv 收藏，请等待完成。' });
-          syncing = true;
-          execFile(process.execPath, ['scripts/sync-pixiv.mjs'], { windowsHide:true }, (error, stdout) => {
-            syncing = false;
-            if (error) {
-              console.error('同步 Pixiv 收藏失败', error);
-              return reply(500, { error:'同步失败，请查看本地开发终端。' });
-            }
-            console.log(stdout.trim());
-            reply(200, { ok:true });
-          });
           return;
         }
         queue = queue.then(() => save(req, server)).then(

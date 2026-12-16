@@ -3,6 +3,7 @@ import TextReveal from './TextReveal.astro';
 import Editable from './Editable.astro';
 import Picture from './Picture.astro';
 import type { PictureKey } from '../data/pictures';
+import { artistProfile } from '../data/site';
 
 interface Props {
   title: string;
@@ -16,6 +17,7 @@ interface Props {
   descriptionField?: string;
 }
 const { title, subtitle, description, picture, width, height } = Astro.props;
+const isArt = picture !== 'serviceHero';
 ---
 <section class="c-hero">
   <div class="c-hero__contents">
@@ -25,5 +27,15 @@ const { title, subtitle, description, picture, width, height } = Astro.props;
     </div>
     <p class="c-hero__description"><Editable field={Astro.props.descriptionField ?? `hero.${picture}.description`} text={description} /></p>
   </div>
-  <Picture name={picture} class="c-hero__image" width={width} height={height} />
+  <a class="hero-illustration" href={isArt ? artistProfile.url : '/book/'}
+    target={isArt ? '_blank' : undefined} rel={isArt ? 'noopener noreferrer' : undefined}>
+    <Picture name={picture} class="c-hero__image" alt={isArt ? artistProfile.name : subtitle} width={width} height={height} />
+  </a>
 </section>
+
+<style>
+  .hero-illustration { flex: none; }
+  @media (max-width:767px) {
+    .hero-illustration { align-self:flex-end; }
+  }
+</style>

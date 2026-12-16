@@ -1,10 +1,15 @@
 import art from './exhibition.json';
-import { pictures, type PictureKey } from './pictures';
+import { exhibitCount, pictures, type PictureKey } from './pictures';
+import { artistProfile } from './site';
 
 const slots = ['work01','work02','work03','work07','work17','work18','work19','work20','work22','work23'] as const;
 const slotKeys = Object.keys(pictures) as PictureKey[];
 
-export const artworks = art.map((painting, index) => ({
+export const paintings = art.map(painting => ({
+  ...painting, artist:artistProfile.name, url:artistProfile.url, source:'local' as const,
+}));
+
+export const artworks = paintings.slice(0,exhibitCount).map((painting, index) => ({
   ...painting,
   picture: slots[index],
   exhibit: `exhibit${painting.id}` as const,

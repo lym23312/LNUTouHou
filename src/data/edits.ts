@@ -56,7 +56,8 @@ export function fieldStyle(value?: TextEdit) {
   if (!value) return;
   const local = value.font && localFace(value.font);
   const web = local && webFamily(local);
-  const family = local ? [web, local.family].filter(Boolean).map(name => JSON.stringify(name)).join(', ') + ', var(--font-ui)'
+  const fallback = local && local.family === 'Kozuka Mincho Pro' ? fonts.mincho[1] : 'var(--font-ui)';
+  const family = local ? [...[web, local.family].filter(Boolean).map(name => JSON.stringify(name)), fallback].join(', ')
     : value.font && fonts[value.font as keyof typeof fonts]?.[1];
   return [
     family && `font-family:${family}`,

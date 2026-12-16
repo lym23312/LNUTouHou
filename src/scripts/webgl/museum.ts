@@ -14,6 +14,7 @@ interface Visit {
   index: number;
   show: (index: number, keepView?:boolean) => void;
   inspect: () => void;
+  visitArtist: (index:number) => boolean;
   onArea: (area:number) => void;
   onVisit: (area:number) => void;
   startArea: number;
@@ -29,7 +30,7 @@ const { damp, clamp, degToRad, radToDeg } = T.MathUtils;
 const shortest = (a: number) => atan2(sin(a),cos(a));
 const eye = 1.54;
 
-export async function enterMuseum({room, stage, index, show, inspect, replace, onArea, onVisit, startArea, resume, replacePicture, busy, routeSignal}: Visit) {
+export async function enterMuseum({room, stage, index, show, inspect, visitArtist, replace, onArea, onVisit, startArea, resume, replacePicture, busy, routeSignal}: Visit) {
   const canvas = stage.querySelector<HTMLCanvasElement>('canvas')!;
   const thumbs = Array.from(room.querySelectorAll<HTMLImageElement>('.art-rail img'));
   const cover = room.querySelector<HTMLImageElement>('[data-journal-cover]')!;
@@ -295,7 +296,7 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
     if(!down) {
       if(e.pointerType==='mouse') {
         const hit=aim(e);
-        canvas.style.cursor = hit?.journal ? 'pointer' : reading ? 'zoom-out' : !hit ? 'grab' : hit.paper || hit.memo || hit.plaque || (hit.index===selected && !walking) ? 'zoom-in' : 'pointer';
+        canvas.style.cursor = hit?.journal ? 'pointer' : reading ? 'zoom-out' : !hit ? 'grab' : hit.paper || hit.memo ? 'zoom-in' : 'pointer';
         if (!reduced) cursor.copy(rays);
       }
       return;
@@ -339,6 +340,7 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
       return;
     }
     if (replace && !hit.plaque) { replace(hit.index); return; }
+    if (!replace && visitArtist(hit.index)) return;
     const focused=hit.index===selected && !walking;
     if(!focused) { show(hit.index); focus(hit.index); }
     if(hit.plaque || focused)inspect();

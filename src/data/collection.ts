@@ -1,5 +1,5 @@
-import { readMuseum, readPixiv } from '../../dev/collection.mjs';
-import { artworks } from './works';
+import { readMuseum } from '../../dev/collection.mjs';
+import { artworks, paintings } from './works';
 import type { Edits } from './edits';
 import type { PictureKey } from './pictures';
 
@@ -15,12 +15,7 @@ interface RecordData extends ArtPage {
   title: string;
   artist: string;
   url: string;
-  tags: string[];
-  source: 'pixiv' | 'local';
-  userId?: string;
-  pixivId?: string;
-  originalTags?: string[];
-  followTags?: boolean;
+  source: 'local';
   pageCount?: number;
   pages?: ArtPage[];
 }
@@ -38,30 +33,20 @@ interface MuseumData {
 }
 
 export function getCollection(edits: Edits, local: MuseumData = readMuseum()): Artwork[] {
-  const works: RecordData[] = readPixiv();
-  const catalogue = new Map(works.map(w => [w.id,w]));
   const featured = new Map(artworks.map((entry,i) => [entry.id,{entry,i}]));
-  const originals: RecordData[] = works.map(w => ({...w, source:'pixiv', pixivId:w.id}));
-  return [...originals, ...local.added].map(work => {
+  return [...paintings, ...local.added].map(work => {
     const {id} = work;
     const cover = featured.get(id);
     const field = cover?.entry.field ?? 'art.' + id;
     const saved = edits.restoredArt?.includes(id) ? undefined : local.changes[id];
     const legacy = cover && edits.pictures[75 + cover.i];
     const replacement = saved?.src ? undefined : legacy;
-    const item = {...work, ...saved};
-    const ref = item.pixivId && catalogue.get(item.pixivId);
-    if (ref && item.source === 'pixiv') {
-      item.originalTags = ref.originalTags;
-      if (item.followTags || (!saved?.tags && !work.id.startsWith('local-'))) item.tags = ref.tags;
-    }
+    const item: RecordData = {...work, ...saved};
     if (replacement) {
       item.preview = item.src = replacement;
       item.source = 'local';
       item.url = saved?.url ?? '';
-      item.tags = saved?.tags ?? [];
-      item.originalTags = item.pages = undefined;
-      item.userId = item.pixivId = undefined;
+      item.pages = undefined;
       item.pageCount = 1;
     }
     return {

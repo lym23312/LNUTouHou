@@ -21,6 +21,7 @@ const slot = (n: number, where: string, w: number, h: number, extra: Partial<Pic
 
 const THUMB = [1600, 1000] as const;
 const HERO = [310, 406] as const;
+export const exhibitCount = 8;
 
 export const pictures = {
   work01: slot(1, '展览入口 1', ...THUMB),
@@ -104,7 +105,7 @@ export const pictures = {
 
   pressHero: slot(73, '作品出处页首和画展目录页脚', ...HERO),
   bookCover: slot(74, '书架书封', 2086, 2918, { src: '/images/book/cover.png' }),
-  ...Object.fromEntries((import.meta.env.SSR ? exhibition : []).map((work, i) => [
+  ...Object.fromEntries((import.meta.env.SSR ? exhibition.slice(0,exhibitCount) : []).map((work, i) => [
     'exhibit' + work.id, slot(75 + i, work.title, work.width, work.height, { src: work.src }),
   ])) as Record<`exhibit${string}`, PictureSlot>,
   siteLogo: slot(83, '社团标志', 40, 28, {src: logoSrc}),

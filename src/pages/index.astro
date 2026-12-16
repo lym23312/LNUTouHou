@@ -22,13 +22,17 @@ const homeWorks = entries.map((entry,i) => {
 const headline = edits.fields['home.title'];
 const templateTitle = site.name.toUpperCase();
 const Entry = editing ? 'div' : 'a';
-const slides = homeWorks.map(work => ({
-  title: edits.fields[work.titleField]?.text ?? work.title,
-  role: edits.fields[work.roleField]?.text ?? work.role,
-  image: work.picture,
-  gallery: work.gallery.filter(key => edits.pictures[pictures[key].n]),
-  href: work.href,
-}));
+const slides = homeWorks.map((work,i) => {
+  const art = featured[i];
+  const role = edits.fields[work.roleField]?.text ?? work.role;
+  const number = edits.fields[work.numberField]?.text ?? String(i+1).padStart(2,'0');
+  return {
+    title: art ? `${role} · ${number}` : edits.fields[work.titleField]?.text ?? work.title,
+    role, number, image: work.picture,
+    gallery: work.gallery.filter(key => edits.pictures[pictures[key].n]),
+    href: work.href, profile: art?.url || undefined,
+  };
+});
 ---
 <Layout route="index" homeIntro>
   <div class="p-home">
@@ -50,7 +54,10 @@ const slides = homeWorks.map(work => ({
         <div class="p-home-mv__tiles" aria-hidden="true"></div>
         <nav class="home-prints" aria-label="首页作品">
           {slides.map((slide, i) => (
-            <Entry href={editing ? undefined : slide.href} aria-label={`${slide.title} · ${slide.role}`}>
+            <Entry href={editing ? undefined : slide.profile ?? slide.href}
+              target={!editing && slide.profile ? '_blank' : undefined}
+              rel={!editing && slide.profile ? 'noopener noreferrer' : undefined}
+              aria-label={slide.profile ? slide.title : `${slide.title} · ${slide.role}`}>
               <img src={pictureSrc(slide.image, edits.pictures)} alt={slide.title}
                 data-picture={editing ? pictures[slide.image].n : undefined} fetchpriority={i === 0 ? 'high' : 'auto'} />
             </Entry>
@@ -60,24 +67,34 @@ const slides = homeWorks.map(work => ({
       <nav class="home-reel" aria-label="作品索引" data-lenis-prevent>
         {homeWorks.map((work, i) => (
           <Entry href={editing ? undefined : work.href} draggable="false" tabindex={editing ? undefined : i === 0 ? 0 : -1}
-            aria-label={editing ? undefined : slides[i].title}>
-            <small><Editable field={work.numberField} text={String(i+1).padStart(2, '0')} single /></small>
+            class:list={[{'reel-art': !!featured[i]}]}
+            aria-label={editing ? undefined : featured[i] ? `艺术馆 · ${slides[i].title}` : slides[i].title}>
+            <small><Editable field={work.numberField} text={slides[i].number} single /></small>
             <img src={pictureSrc(work.picture, edits.pictures)} alt="" draggable="false"
               data-picture={editing ? pictures[work.picture].n : undefined} />
-            <Editable field={work.titleField} text={work.title} class="reel-title" single />
+            {!featured[i] && <Editable field={work.titleField} text={work.title} class="reel-title" single />}
           </Entry>
         ))}
       </nav>
       <div class="home-caption">
         <div class="home-current">
-          <span class="home-count">
+          <div class="home-count">
             {homeWorks.map((work,i) => (
-              <span data-home-number hidden={i !== 0}><Editable field={work.numberField} text={String(i+1).padStart(2,'0')} single /></span>
+              <Entry data-home-number hidden={i !== 0} href={editing ? undefined : work.href}
+                aria-label={editing ? undefined : featured[i] ? `艺术馆 · ${slides[i].title}` : slides[i].title}>
+                <Editable field={work.numberField} text={slides[i].number} single />
+              </Entry>
             ))}
             <small><Editable field="home.total" text={`/ ${slides.length}`} single /></small>
-          </span>
+          </div>
           <div class="p-home-mv__list">
-            {homeWorks.map((work, i) => (
+            {homeWorks.map((work, i) => featured[i] ? (
+              <Entry class="artist" href={editing ? undefined : slides[i].profile ?? work.href} hidden={i !== 0}
+                target={!editing && slides[i].profile ? '_blank' : undefined}
+                rel={!editing && slides[i].profile ? 'noopener noreferrer' : undefined}>
+                <Editable field={work.roleField} text={work.role} single />
+              </Entry>
+            ) : (
               <Entry href={editing ? undefined : work.href} hidden={i !== 0}>
                 <span class="title"><Editable field={work.titleField} text={work.title} single /></span>
                 <span class="role"><Editable field={work.roleField} text={work.role} single /></span>

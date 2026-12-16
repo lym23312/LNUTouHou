@@ -9,14 +9,16 @@ import Picture from '../components/Picture.astro';
 import Contact from '../components/Contact.astro';
 import Footer from '../components/Footer.astro';
 import { arrowSrc } from '../data/icons';
-import { archiveLinks, dispatchLinks, site } from '../data/site';
-import { pictureSrc, pictureNumber, type PictureKey } from '../data/pictures';
+import { archiveLinks, artistLink, artistProfile, hdcLinks, site } from '../data/site';
+import { pictureSrc, type PictureKey } from '../data/pictures';
 import { fieldStyle } from '../data/edits';
 
 const { editing, edits } = Astro.locals;
 const heroSrc = pictureSrc('aboutHero', edits.pictures);
 const featured = Astro.locals.exhibition.find(art => heroSrc === art.preview);
-const Print = featured && !editing ? 'a' : 'div';
+const Print = editing ? 'div' : 'a';
+const profile = editing ? {} : {href:artistProfile.url, target:'_blank', rel:'noopener noreferrer'};
+const heroLink = editing ? {} : {...profile, href:featured?.url || artistProfile.url};
 const Banner = editing ? 'div' : 'button';
 const identities = ['HDC', 'LNU', 'TouHouClub'].map((name, i) => {
   const value = edits.fields[`about.identity.${i}`];
@@ -56,17 +58,15 @@ const controls = [
       <h1><TextReveal field="hero.aboutHero.title" text="关于我们" /></h1>
       <p class="about-opening__greeting"><Editable field="hero.aboutHero.description" text="你好，很高兴能在这里与你相识。" /></p>
     </div>
-    <Print class="about-opening__print" href={editing ? undefined : featured?.href}>
+    <Print class="about-opening__print" {...heroLink}>
       <span class="about-opening__sphere" aria-hidden="true"></span>
       <span class="about-opening__sheet">
-        <Picture name="aboutHero" class="c-hero__image" alt={featured ? edits.fields[featured.field + '.title']?.text ?? featured.title : '关于我们'} />
+        <Picture name="aboutHero" class="c-hero__image" alt={featured?.artist ?? artistProfile.name} />
       </span>
-      {featured && (
-        <span class="about-opening__credit" lang="ja">
-          <cite style="font-style:normal"><Editable field={featured.field + '.title'} text={featured.title} single />　／　<Editable field={featured.field + '.role'} text={featured.artist} single /></cite>
-          <span aria-hidden="true">↗</span>
-        </span>
-      )}
+      <span class="about-opening__credit">
+        <cite style="font-style:normal"><Editable field={featured ? featured.field + '.role' : 'about.print.artist'} text={featured?.artist ?? artistProfile.name} single /></cite>
+        <span aria-hidden="true">↗</span>
+      </span>
     </Print>
   </section>
 
@@ -81,8 +81,12 @@ const controls = [
       {Astro.locals.editing && <Picture name="aboutLayer" class="edit-layer" />}
       <div class="p-about-introduction__layer-contents">
         <p class="p-about-introduction__layer-text">
-          <Editable field="about.layer.line1" text={site.name} /><br />
-          <Editable field="about.layer.line2" text={site.tagline} />
+          <a {...profile}><Editable field="about.layer.line1" text={artistProfile.name} single /></a>
+          {!editing && <button type="button" class="layer-front" aria-label="叠层画作正面视图" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+            </svg>
+          </button>}
         </p>
         <div class="p-about-introduction__controls">
           {
@@ -125,9 +129,9 @@ const controls = [
                 <Editable field={`about.${principle.media}.paragraph.${index}`} text={text} />
               ))}
             </p>
-            <div class="p-about-philosophy__principle-media" aria-hidden={!Astro.locals.editing}>
-              <Picture name={principle.media} class="p-about-philosophy__principle-poster" lazy />
-            </div>
+            <Print class="p-about-philosophy__principle-media" {...profile}>
+              <Picture name={principle.media} class="p-about-philosophy__principle-poster" alt={artistProfile.name} lazy />
+            </Print>
           </section>
         ))
       }
@@ -144,18 +148,12 @@ const controls = [
 
   <section class="p-about-why-web">
     <div class="p-about-why-web__nuance">
-      {Astro.locals.editing ? (
+      {editing ? (
         <Picture name="aboutReel" class="p-about-why-web__nuance-media" />
       ) : (
-        <video
-          class="p-about-why-web__nuance-media"
-          poster={pictureSrc('aboutReel', Astro.locals.edits.pictures)}
-          data-picture={pictureNumber('aboutReel')}
-          autoplay
-          muted
-          loop
-          playsinline
-          aria-hidden="true"></video>
+        <a class="about-reel-art" {...profile}>
+          <Picture name="aboutReel" class="p-about-why-web__nuance-media" alt={artistProfile.name} />
+        </a>
       )}
       <div class="p-about-why-web__nuance-texts">
         <p class="p-about-why-web__nuance-text">
@@ -166,12 +164,12 @@ const controls = [
             <span class="p-about-why-web__nuance-dot"></span>
           </span>
           <a href="/gallery/"><Editable field="gallery.title" text={site.exhibition} /></a>
-          <span class="p-about-reel-credit"><Editable field="about.reel.line2" text="HDC · Pixiv" /></span>
+          <a class="p-about-reel-credit" {...profile}><Editable field="about.reel.line2" text={artistLink.label} /></a>
         </p>
       </div>
     </div>
     <div class="p-about-why-web__title">
-      <TitlePrimary field="about.why.title" text="关于选画" />
+      <TitlePrimary field="about.why.title" text="关于创作与合作" />
     </div>
     <p class="p-about-why-web__description">
       <Editable field="gallery.note" text={site.note} />
@@ -212,12 +210,21 @@ const controls = [
       <div class="p-about-profile__row">
         <dt><Editable field="about.profile.partner.label" text="个人主页" /></dt>
         <dd class="p-about-profile__accounts">
-          {dispatchLinks.map((item, index) => (
+          {hdcLinks.map((item, index) => (
             <a class="p-about-profile__link" href={item.href} target="_blank" rel="noopener noreferrer">
               <TextHover field={index === 0 ? 'about.profile.partner.value' : `links.dispatch.${index}`} text={item.label} />
               <img class="c-external-arrow" src={arrowSrc} alt="" width="15" height="5" />
             </a>
           ))}
+        </dd>
+      </div>
+      <div class="p-about-profile__row">
+        <dt><Editable field="about.profile.artist.label" text="合作画师" /></dt>
+        <dd class="p-about-profile__accounts">
+          <a class="p-about-profile__link" {...profile}>
+            <TextHover field={`links.dispatch.${hdcLinks.length}`} text={artistLink.label} />
+            <img class="c-external-arrow" src={arrowSrc} alt="" width="15" height="5" />
+          </a>
         </dd>
       </div>
       <div class="p-about-profile__row">
@@ -236,6 +243,9 @@ const controls = [
 </Layout>
 
 <style>
+  .layer-front { display:none; width:40px; height:40px; vertical-align:middle; }
+  [data-webgl="on"] .layer-front { display:inline-grid; place-items:center; }
+  .layer-front[aria-pressed="true"] svg { transform:rotate(45deg); }
   .about-identities {
     display: flex;
     align-items: baseline;

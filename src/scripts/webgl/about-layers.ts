@@ -172,21 +172,16 @@ class LayerStack {
     camera.lookAt(0, 0, 0);
   }
 
-  private toggleFront() {
-    if (!this.transition) Object.assign(this.targetAngle, this.angle);
-    this.front = !this.front;
-    const canvas = this.stage.renderer.domElement;
-    canvas.setAttribute('aria-pressed', String(this.front));
-    canvas.style.cursor = this.front ? 'zoom-out' : '';
-  }
-
   private listenForGestures() {
     const canvas = this.stage.renderer.domElement;
     const { signal } = this.dragAbort;
-    canvas.tabIndex = 0;
-    canvas.setAttribute('role', 'button');
-    canvas.setAttribute('aria-label', '叠层画作正面视图');
-    canvas.setAttribute('aria-pressed', 'false');
+    const credit = canvas.parentElement!.querySelector<HTMLAnchorElement>('.p-about-introduction__layer-text a')!;
+    const toggle = canvas.parentElement!.querySelector<HTMLButtonElement>('.layer-front')!;
+    toggle.addEventListener('click', () => {
+      if (!this.transition) Object.assign(this.targetAngle, this.angle);
+      this.front = !this.front;
+      toggle.setAttribute('aria-pressed', String(this.front));
+    }, { signal });
     let last: PointerEvent | null = null;
     let dragged = false;
     canvas.addEventListener('pointerdown', event => {
@@ -212,12 +207,7 @@ class LayerStack {
       if (event.pointerId === last?.pointerId) last = null;
     }, { signal });
     canvas.addEventListener('click', event => {
-      if (!event.detail || !dragged) this.toggleFront();
-    }, { signal });
-    canvas.addEventListener('keydown', event => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      if (!event.repeat) this.toggleFront();
+      if (!event.detail || !dragged) credit.click();
     }, { signal });
   }
 

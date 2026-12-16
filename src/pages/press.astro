@@ -6,28 +6,20 @@ import TitlePrimary from '../components/TitlePrimary.astro';
 import TextHover from '../components/TextHover.astro';
 import Footer from '../components/Footer.astro';
 import { arrowSrc } from '../data/icons';
-import { site, dispatchLinks } from '../data/site';
-import exhibitionArt from '../data/exhibition.json';
+import { site, hdcLinks } from '../data/site';
+import { getCollection } from '../data/collection';
 
-const { fields } = Astro.locals.edits;
+const { edits, editing } = Astro.locals;
+const { fields } = edits;
 const exhibition = fields['gallery.title']?.text ?? site.exhibition;
-const artworks = Astro.locals.exhibition;
-const originalArtists = [...new Set(exhibitionArt.map(work => work.artist))];
-const artists = new Map<string, { name: string; field: string; profile: string; works: typeof artworks }>();
-for (const work of artworks) {
-  const uid = work.source === 'pixiv' ? work.userId : undefined;
-  const key = uid ? 'pixiv-' + uid : 'name-' + Buffer.from(work.artist).toString('base64url');
-  let artist = artists.get(key);
-  if (!artist) {
-    const index = originalArtists.indexOf(work.artist);
-    artist = {
-      name: work.artist, field: 'press.artist.' + (index >= 0 ? index + 1 : key),
-      profile: uid ? 'https://www.pixiv.net/users/' + uid : '',
-      works: [],
-    };
-    artists.set(key, artist);
-  }
-  artist.works.push(work);
+const onView = new Set(Astro.locals.exhibition.map(work => work.id));
+const paintings = getCollection(edits).filter(work => work.id.startsWith('qiongyoo-') || onView.has(work.id));
+const artists = new Map<string, typeof paintings>();
+for (const work of paintings) {
+  const key = work.url || work.artist;
+  const group = artists.get(key);
+  if (group) group.push(work);
+  else artists.set(key, [work]);
 }
 ---
 <Layout title={fields['hero.pressHero.title']?.text ?? '作品出处'} route="press" description={`《${exhibition}》的画师与原作`}>
@@ -36,28 +28,27 @@ for (const work of artworks) {
   <section class="p-press-awards">
     <TitlePrimary field="press.artists" text="画师与原作" />
     <ul class="p-press-awards__projects">
-      {Array.from(artists.values(), ({ name, field, profile, works }) => {
-        const Artist = profile ? 'a' : 'span';
+      {Array.from(artists.values(), works => {
+        const first = works[0];
+        const Artist = first.url ? 'a' : 'span';
         return (
           <li class="p-press-awards__project">
             <h3 class="p-press-awards__name">
-              <Artist href={profile || undefined} target={profile ? '_blank' : undefined}
-                rel={profile ? 'noopener noreferrer' : undefined}>
-                <Editable field={field} text={name} single />
-                {profile && <img class="c-external-arrow" src={arrowSrc} alt="" width="15" height="5" />}
+              <Artist href={first.url || undefined} target={first.url ? '_blank' : undefined}
+                rel={first.url ? 'noopener noreferrer' : undefined}>
+                <Editable field={`press.artist.${first.id}`} text={first.artist} single />
+                {first.url && <img class="c-external-arrow" src={arrowSrc} alt="" width="15" height="5" />}
               </Artist>
             </h3>
-            <ul class="p-press-awards__entries">
+            <ul class="artist-prints">
               {works.map(work => (
                 <li>
-                  <a class="p-press-awards__entry" href={work.url || work.href}
-                    target={work.url ? '_blank' : undefined} rel={work.url ? 'noopener noreferrer' : undefined}>
-                    <span class="p-press-awards__organization"><Editable field={work.field + '.title'} text={work.title} single /></span>
-                    <span class="p-press-awards__prize p-press-media__link">
-                      <Editable field={work.field + '.sourceLabel'}
-                        text={work.source === 'pixiv' && work.url ? `Pixiv · ${work.pixivId ?? work.id}` : work.url ? '原作' : '馆藏'} single />
-                      {work.url && <img class="c-external-arrow" src={arrowSrc} alt="" width="15" height="5" />}
-                    </span>
+                  <a href={editing ? `/gallery/?edit=1&manage=${encodeURIComponent(work.id)}` : work.url || work.href}
+                    target={!editing && work.url ? '_blank' : undefined}
+                    rel={!editing && work.url ? 'noopener noreferrer' : undefined}
+                    data-edit-link={editing ? '' : undefined}>
+                    <img src={work.preview} alt={work.title} width={work.width} height={work.height}
+                      loading="lazy" decoding="async" />
                   </a>
                 </li>
               ))}
@@ -74,7 +65,7 @@ for (const work of artworks) {
       <li class="p-press-media__year">
         <h3 class="p-press-media__heading"><Editable field="gallery.curator" text="HDC" single /></h3>
         <ul class="p-press-media__entries">
-          {dispatchLinks.map((link, index) => (
+          {hdcLinks.map((link, index) => (
             <li class="p-press-media__entry">
               <a class="p-press-media__link" href={link.href} target="_blank" rel="noopener noreferrer">
                 <TextHover field={`links.dispatch.${index}`} text={link.label} />
@@ -92,57 +83,47 @@ for (const work of artworks) {
 
 <style>
   .p-press-awards { padding-top: clamp(72px, 12svh, 160px); }
-  .p-press-awards__projects { gap: 40px; }
-  .p-press-awards__project { column-gap: 30px; }
-  .p-press-awards__entries { gap: 0; }
-  .p-press-awards__entry {
-    grid-template-columns: minmax(0, 1fr) minmax(135px, 30%);
-    gap: 16px;
-    align-items: center;
-    min-height: 48px;
-    padding-block: 10px;
-    border-color: #ffffff36;
+  .p-press-awards__projects { margin-left: 0; gap: 56px; }
+  .p-press-awards__project {
+    grid-template-columns: minmax(150px, 21%) minmax(0, 1fr);
+    gap: var(--grid-col-gap);
+    border-top: 1px solid #ffffff36;
+    padding-top: clamp(16px, 2vw, 36px);
   }
-  .p-press-awards__name { padding-top: 10px; }
-  .p-press-awards__name .c-external-arrow {
-    display: inline-block;
-    margin-left: .3em;
-    width: .85em;
-    vertical-align: middle;
-  }
-  .p-press-awards__name, .p-press-awards__organization {
+  .p-press-awards__name {
+    position: sticky;
+    top: clamp(75px, 10svh, 120px);
     overflow-wrap: anywhere;
-    font-family: var(--font-mincho);
-    font-size: max(15px, 16rem);
-    letter-spacing: .05em;
-    line-height: 1.65;
+    padding-top: 0;
+    font: 400 clamp(18px, 1.7vw, 32px)/1.4 var(--font-mincho);
+    letter-spacing: .035em;
   }
-  .p-press-awards__prize {
-    justify-self: end;
-    font-size: max(13px, 14rem);
-    line-height: 1.5;
-    color: var(--color-gray);
-    transition: color .25s ease;
+  .p-press-awards__name a { display: inline-flex; align-items: center; gap: .45em; max-width: 100%; }
+  .p-press-awards__name .c-external-arrow { width: .76em; }
+  .artist-prints {
+    --gap: clamp(10px, 1vw, 24px);
+    columns: 4;
+    column-gap: var(--gap);
+    min-width: 0;
   }
-  .p-press-awards__entry:is(:hover, :focus-visible) .p-press-awards__prize {
-    color: var(--color-white);
-  }
+  .artist-prints li { break-inside: avoid; padding-bottom: var(--gap); }
+  .artist-prints a { display: block; overflow: clip; }
+  .artist-prints img { display: block; width: 100%; height: auto; }
   .p-press-media__entry a {
     width: fit-content;
     grid-column: 1 / -1;
   }
-  @media (min-width: 768px) {
-    .p-press-awards__name { position: sticky; top: clamp(66px, 8svh, 100px); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .artist-prints img { transition: transform .6s cubic-bezier(.2,.72,.25,1); }
+    .artist-prints a:hover img { transform: scale(1.025); }
+  }
+  @media (max-width: 1080px) {
+    .artist-prints { columns: 3; }
   }
   @media (max-width: 767px) {
-    .p-press-awards__project { gap: 0; }
-    .p-press-awards__name { padding-block: 0 10px; color: var(--ink-soft); }
-    .p-press-awards__name, .p-press-awards__organization { font-size: 15px; }
-    .p-press-awards__prize { font-size: 13px; }
-    .p-press-awards__entry { grid-template-columns: minmax(0,1fr) 132px; gap: 10px; }
-  }
-  @media (max-width: 360px) {
-    .p-press-awards__entry { grid-template-columns: minmax(0,1fr); gap: 4px; }
-    .p-press-awards__prize { justify-self: start; }
+    .p-press-awards__project { grid-template-columns: minmax(0,1fr); gap: 12px; padding-top: 8px; }
+    .p-press-awards__name { position: static; }
+    .p-press-awards__name a { min-height: 44px; }
+    .artist-prints { columns: 2; }
   }
 </style>

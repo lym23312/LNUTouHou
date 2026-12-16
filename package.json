@@ -6,8 +6,7 @@
   "scripts": {
     "dev": "astro dev --host 127.0.0.1",
     "build": "astro build",
-    "preview": "astro preview",
-    "sync:pixiv": "node scripts/sync-pixiv.mjs"
+    "preview": "astro preview"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-sc": "5.3.2",

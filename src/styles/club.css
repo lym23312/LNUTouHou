@@ -147,6 +147,8 @@ body:has(#swup:is([data-swup-route="about"], [data-swup-route="works"], [data-sw
   width:23%;height:62%;object-fit:cover;
   filter:grayscale(1);
 }
+.home-reel .reel-art img {flex:1;min-width:0;height:74%;}
+.home-reel .reel-art[aria-current='true'] img {filter:none;}
 .home-reel span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .home-reel > [data-distance='1'] {opacity:.57;}
 .home-reel > [data-distance='2'] {opacity:.43;}
@@ -170,6 +172,7 @@ body:has(#swup:is([data-swup-route="about"], [data-swup-route="works"], [data-sw
 .p-home-mv__list { min-width:0; }
 .p-home-mv__list > :not([hidden]) { display:flex; flex-direction:column; gap:8px; }
 .p-home-mv__list .title { font: clamp(20px,2.05vw,38px)/1.22 var(--font-mincho); letter-spacing:.04em; }
+.p-home-mv__list .artist {font:400 clamp(19px,1.85vw,34px)/1.3 var(--font-mincho);letter-spacing:.045em;}
 .p-home-mv__list .role { font: 13px/1.25 var(--font-mincho); color:#c7c7c7; letter-spacing:.08em; }
 .home-controls, .art-arrows { display:flex; gap:10px; }
 .home-controls button, .art-arrows button {
@@ -185,7 +188,7 @@ body:has(#swup:is([data-swup-route="about"], [data-swup-route="works"], [data-sw
 }
 @media(hover:hover) {
   .home-controls button:hover,.art-arrows button:hover { background:#eeeae4; color:#101010; transform:scale(1.07); }
-  .p-home-mv__list a:hover { color:var(--registration); }
+  .p-home-mv__list a:not(.artist):hover { color:var(--registration); }
 }
 .home-controls button:active,.art-arrows button:active { transform:scale(.93); }
 html[data-editing] .p-home-mv { --home-unit:max(5.4px,calc(1svh - var(--edit-height,70px) / 100)); }
@@ -250,7 +253,8 @@ html[data-editing] .home-reel [data-edit]:focus {text-overflow:clip;}
   .home-controls button {width:36px;height:36px;}
   .home-alternates summary {width:30px;height:36px;}
   .home-alternates > div:not([hidden]) {left:0;right:auto;width:min(85vw,360px);}
-  .home-reel small,.p-home-mv__list .title {display:none;}
+  .home-reel :not(.reel-art) > small,.p-home-mv__list .title {display:none;}
+  .p-home-mv__list .artist {font-size:clamp(12px,3.6vw,16px);}
 }
 @media(max-height:550px) {
   .p-home-mv { --frame-height:38svh; --strip-center:55%; }

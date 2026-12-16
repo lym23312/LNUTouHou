@@ -56,15 +56,14 @@ export function refreshPlaque(map:T.CanvasTexture, index:number, caption:HTMLEle
     return { text, family, weight, color, baseline, size:min(size*scale,66) };
   }
   const lines = [
-    line(number,59,82),
-    line(caption.querySelector<HTMLElement>('.art-title')!,54,204),
-    line(caption.querySelector<HTMLElement>('.art-credit')!,38,285),
+    line(number,53,94),
+    line(caption.querySelector<HTMLElement>('.art-credit')!,64,253),
   ];
   function draw() {
     ctx.fillStyle = '#ecece8';
     ctx.fillRect(0, 0, 720, 360);
     ctx.fillStyle = '#232425';
-    ctx.fillRect(42, 113, 635, 2);
+    ctx.fillRect(42, 132, 635, 2);
     for (const entry of lines) {
       ctx.font = `${entry.weight} ${entry.size}px ${entry.family}`;
       ctx.fillStyle = entry.color;

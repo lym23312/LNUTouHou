@@ -40,13 +40,8 @@ const areaNames = exhibitionAreas.map(({label},i)=>Astro.locals.edits.fields['ga
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5">
               <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
             </svg>
-            <input type="search" aria-label="搜索馆藏" placeholder="画题、画师、标签或 PID" autocomplete="off" />
+            <input type="search" aria-label="搜索馆藏" placeholder="馆藏编号或画师" autocomplete="off" />
           </label>
-          <select aria-label="馆藏来源">
-            <option value="">全部馆藏</option>
-            <option value="local">本机上传</option>
-            <option value="pixiv">Pixiv</option>
-          </select>
           <output></output>
         </div>
         <div class="exhibition-grid" aria-label="馆藏作品">
@@ -65,10 +60,8 @@ const areaNames = exhibitionAreas.map(({label},i)=>Astro.locals.edits.fields['ga
   <form autocomplete="off">
     <header>
       <h2 id="collection-heading">新增画作</h2>
-      <button type="button" data-sync-pixiv>同步 Pixiv</button>
       <button type="button" aria-label="关闭画作编辑" data-art-close>×</button>
     </header>
-    <p class="collection-sync" role="status" hidden></p>
     <div class="collection-layout">
       <button class="collection-file" type="button">
         <img alt="画作预览" hidden />
@@ -76,17 +69,16 @@ const areaNames = exhibitionAreas.map(({label},i)=>Astro.locals.edits.fields['ga
       </button>
       <input id="collection-file" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/avif" hidden />
       <div class="collection-fields">
-        <div class="collection-lookup">
+        <div class="collection-lookup" hidden>
           <label>
             从馆藏选择
-            <input type="search" id="collection-query" placeholder="画师、标题、标签或 Pixiv 链接 / ID" />
+            <input type="search" id="collection-query" placeholder="馆藏编号或画师" aria-controls="collection-results" />
           </label>
-          <div class="collection-results" hidden></div>
+          <div class="collection-results" id="collection-results" hidden></div>
         </div>
-        <label>作品名<input name="title" type="text" required /></label>
         <label>画师<input name="artist" type="text" required /></label>
-        <label>原作链接<input name="url" type="text" inputmode="url" placeholder="可选" /></label>
-        <label>标签<textarea name="tags" rows="3" placeholder="用逗号或换行分隔"></textarea></label>
+        <label>画师 Pixiv 主页<input name="url" type="url" required placeholder="https://www.pixiv.net/users/…" /></label>
+        <button type="button" data-restore-original hidden>换回原图</button>
       </div>
     </div>
     <footer>

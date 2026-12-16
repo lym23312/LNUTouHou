@@ -14,7 +14,7 @@ function renderedAssets(out) {
   let memo;
   function preview(url) {
     const file=url?.split(/[?#]/,1)[0];
-    if (/^\/images\/(?:preview\/\d+|pixiv\/[^/]+-s|collection\/[^/]+-preview)\.webp$/.test(file) ||
+    if (/^\/images\/(?:preview\/qiongyoo-\d+|collection\/[^/]+-preview)\.webp$/.test(file) ||
         /^\/images\/edits\/(?:7[5-9]|8[0-2])\.[a-z]+$/.test(file)) images.add(file);
   }
   for (const path of readdirSync(out,{recursive:true})) {
@@ -66,8 +66,8 @@ export const exhibitionAssets = {
         filter:source=>{
           const url='/'+relative(root,source).split(sep).join('/');
           if (url==='/images/museum/momiji-note.png' || url.startsWith('/images/edits/85.')) return url===memo;
-          const artwork=/^\/images\/(?:pixiv|exhibition|collection)\//.test(url) ||
-            /^\/images\/preview\/\d+\.webp$/.test(url) || /^\/images\/edits\/(?:7[5-9]|8[0-2])\./.test(url);
+          const artwork=/^\/images\/(?:exhibition|collection)\//.test(url) ||
+            /^\/images\/preview\/qiongyoo-\d+\.webp$/.test(url) || /^\/images\/edits\/(?:7[5-9]|8[0-2])\./.test(url);
           return !artwork || images.has(url);
         },
       });

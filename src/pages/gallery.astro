@@ -12,8 +12,8 @@ const title = edits.fields['gallery.title']?.text ?? site.exhibition;
 const works = Astro.locals.exhibition;
 const coverSlot = pictureNumber('bookCover');
 const bookTitle = edits.fields['book.title']?.text ?? 'Aya 杂感记录';
-const records = editing ? works : works.map(({ id, title, artist, src, preview, url, width, height, tags, pages }) =>
-  ({ id, title, artist, src, preview, url, width, height, tags, pages }));
+const records = editing ? works : works.map(({ id, artist, src, preview, url, width, height, pages }) =>
+  ({ id, artist, src, preview, url, width, height, pages }));
 ---
 <Layout title={title} route="gallery" description={edits.fields['gallery.note']?.text ?? site.note}>
   <section class="art-room" data-lenis-prevent aria-label={title}>
@@ -39,24 +39,28 @@ const records = editing ? works : works.map(({ id, title, artist, src, preview, 
     {!editing && <a class="journal-link" href="/book/" data-journal-link>《{bookTitle}》目录</a>}
     <div class="art-stage">
       <canvas class="museum-space" tabindex="0" aria-label="山中旧宅艺术馆。拖动环视，WASD 移动，方向键切换画作，回车细看。"></canvas>
-      <button type="button" class="art-flat" aria-label="细看画作">
-        <img src={works[0].preview} alt={works[0].title} draggable="false" />
+      <button type="button" class="art-flat">
+        <img src={works[0].preview} alt={`${works[0].artist} · 第 1 幅`} draggable="false" />
       </button>
     </div>
     <button type="button" class="paper-back" data-close-paper aria-label="回到书桌">×</button>
     <div class="museum-stick" data-stick aria-hidden="true"><i></i></div>
     <div class="art-base">
-      <div class="art-signature" lang="ja" aria-live="polite" aria-atomic="true">
-        {works.map((art,i)=>(
+      <div class="art-signature" aria-live="polite" aria-atomic="true">
+        {works.map(art=>(
           <div data-caption hidden>
-            <button type="button" class="art-title" data-inspect><Editable field={art.field + '.title'} text={art.title} single /></button>
             <a class="art-credit" target="_blank" rel="noopener noreferrer" href={art.url || undefined}><Editable field={art.field + '.role'} text={art.artist} single /></a>
           </div>
         ))}
+        <button type="button" class="art-inspect" data-inspect aria-label="细看原作" aria-haspopup="dialog">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+          </svg>
+        </button>
       </div>
       <div class="art-rail" aria-label="选择画作">
         {works.map((art, i) => (
-          <button type="button" aria-label={`第 ${i+1} 幅 · ${art.title}`}>
+          <button type="button" aria-label={`第 ${i+1} 幅 · ${art.artist}`}>
             <img src={art.preview} data-original={art.src} data-width={art.width} data-height={art.height}
               data-edit-art={editing ? art.id : undefined} alt="" draggable="false" />
           </button>
@@ -80,12 +84,10 @@ const records = editing ? works : works.map(({ id, title, artist, src, preview, 
       <div class="art-detail-footer">
         <div class="art-record">
           {works.map((art,i)=>(
-            <a class="art-detail-credit" href={art.url || undefined} target="_blank" rel="noopener noreferrer" lang="ja" hidden={i!==0}>
-              <strong><Editable field={art.field + '.title'} text={art.title} single /></strong>
-              <span><Editable field={art.field + '.role'} text={art.artist} single /></span>
+            <a class="art-detail-credit" href={art.url || undefined} target="_blank" rel="noopener noreferrer" hidden={i!==0}>
+              <Editable field={art.field + '.role'} text={art.artist} single />
             </a>
           ))}
-          <nav class="art-tags" aria-label="作品标签" data-lenis-prevent></nav>
         </div>
         <div class="art-detail-tools">
           <div class="art-pages" hidden>

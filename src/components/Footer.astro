@@ -3,22 +3,27 @@ import Editable from './Editable.astro';
 import TextHover from './TextHover.astro';
 import Picture from './Picture.astro';
 import { arrowSrc } from '../data/icons';
-import { navigation, dispatchLinks, archiveLinks, site } from '../data/site';
+import { navigation, dispatchLinks, archiveLinks, site, artistProfile } from '../data/site';
 import type { PictureKey } from '../data/pictures';
 
 interface Props {
   feature: { href: string; label: string; picture: PictureKey; width: number; height: number };
 }
 const { feature } = Astro.props;
+const isArt = feature.picture !== 'serviceHero';
 ---
 <footer class="l-footer" data-feature="on">
-  <a class="l-footer__feature" href={feature.href}>
-    <Picture name={feature.picture} class="l-footer__image" width={feature.width} height={feature.height} />
-    <span class="l-footer__caption">
+  <div class="l-footer__feature">
+    <a href={isArt ? artistProfile.url : feature.href}
+      target={isArt ? '_blank' : undefined} rel={isArt ? 'noopener noreferrer' : undefined}>
+      <Picture name={feature.picture} class="l-footer__image" alt={isArt ? artistProfile.name : feature.label}
+        width={feature.width} height={feature.height} />
+    </a>
+    <a href={feature.href} class="l-footer__caption">
       <span class="l-footer__label u-font-display"><TextHover field={`nav.${feature.href.slice(1, -1)}`} text={feature.label} /></span>
       <img class="l-footer__arrow" src={arrowSrc} alt="" width="15" height="5" />
-    </span>
-  </a>
+    </a>
+  </div>
   <div class="l-footer__bottom">
     <nav class="l-footer__navigation" aria-label="页脚导航">
       <p class="l-footer__heading u-font-display"><Editable field="heading.navigation" text="(Navigation)" /></p>
@@ -33,7 +38,7 @@ const { feature } = Astro.props;
       </ul>
     </nav>
     <div class="l-footer__dispatch">
-      <p class="l-footer__heading u-font-display"><Editable field="heading.dispatch" text="(HDC)" /></p>
+      <p class="l-footer__heading u-font-display"><Editable field="heading.dispatch" text="(Contact)" /></p>
       <ul class="l-footer__links">
         {
           dispatchLinks.map((item, index) => (
