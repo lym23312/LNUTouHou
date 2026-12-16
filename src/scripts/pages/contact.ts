@@ -32,8 +32,8 @@ async function copyNumber(value: string) {
 
 export const contact = {
   enter() {
-    const stopGreeting = setupGreeting();
     const button = document.querySelector<HTMLButtonElement>('[data-group-copy]')!;
+    const stopGreeting = setupGreeting(button);
     const number = button.querySelector<HTMLElement>('[data-group-number]')!;
     const success = document.querySelector<HTMLElement>('[data-copy-success]')!;
     const failure = document.querySelector<HTMLElement>('[data-copy-failure]')!;
@@ -68,7 +68,7 @@ export const contact = {
   },
 };
 
-export function setupGreeting() {
+export function setupGreeting(copyButton?: HTMLButtonElement) {
   const button = document.querySelector<HTMLButtonElement>('[data-qq-greeting]')!;
   const canvas = button.querySelector('canvas')!;
   const source = document.querySelector<HTMLElement>('[data-qq-source]')!;
@@ -124,6 +124,7 @@ export function setupGreeting() {
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   button.addEventListener('click',toggle,{signal});
+  copyButton?.addEventListener('click',toggle,{signal});
   logo.addEventListener('load',rebuild,{signal});
   if (logo.complete) rebuild();
   const edits = new MutationObserver(rebuild);
