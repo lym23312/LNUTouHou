@@ -35,6 +35,8 @@ export const gallery = {
     const spring = find<HTMLButtonElement>('[data-spring]');
     const areas = Array.from(plan.querySelectorAll<HTMLButtonElement>('[data-area]'));
     const pins = Array.from(plan.querySelectorAll<SVGGElement>('[data-plan-pin]'));
+    const drawing = find<HTMLElement>('.plan-viewport');
+    const zoomButtons = Array.from(plan.querySelectorAll<HTMLButtonElement>('[data-plan-zoom]'));
     const events = new AbortController();
     const {signal} = events;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -212,7 +214,38 @@ export const gallery = {
       else plan.showModal();
       guide.setAttribute('aria-expanded','true');
     },{signal});
-    plan.addEventListener('close',()=>guide.setAttribute('aria-expanded','false'),{signal});
+    let magnification=0;
+    function scalePlan(step:number) {
+      const x=(drawing.scrollLeft+drawing.clientWidth/2)/drawing.scrollWidth;
+      const y=(drawing.scrollTop+drawing.clientHeight/2)/drawing.scrollHeight;
+      magnification=step;
+      drawing.style.setProperty('--plan-width',(100+step*50)+'%');
+      drawing.toggleAttribute('data-zoomed',step>0);
+      for(const button of zoomButtons){
+        button.disabled=Number(button.dataset.planZoom)<0 ? step===0 : step===4;
+      }
+      if(plan.open) {
+        drawing.scrollLeft=x*drawing.scrollWidth-drawing.clientWidth/2;
+        drawing.scrollTop=y*drawing.scrollHeight-drawing.clientHeight/2;
+      }
+    }
+    for(const button of zoomButtons)button.addEventListener('click',()=>{
+      scalePlan(magnification+Number(button.dataset.planZoom));
+    },{signal});
+    drawing.addEventListener('pointerdown',event=>{
+      if(!magnification||event.pointerType!=='mouse'||event.button!==0||
+          (event.target as Element).closest('[data-plan-pin]'))return;
+      drawing.setPointerCapture(event.pointerId);
+    },{signal});
+    drawing.addEventListener('pointermove',event=>{
+      if(event.pointerType!=='mouse'||!drawing.hasPointerCapture(event.pointerId))return;
+      drawing.scrollLeft-=event.movementX;
+      drawing.scrollTop-=event.movementY;
+    },{signal});
+    plan.addEventListener('close',()=>{
+      guide.setAttribute('aria-expanded','false');
+      if(magnification)scalePlan(0);
+    },{signal});
     plan.addEventListener('click',e=>{
       if(e.target===plan || (e.target as Element).closest('[data-close-plan]'))plan.close();
     },{signal});

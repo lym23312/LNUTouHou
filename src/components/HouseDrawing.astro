@@ -1,0 +1,249 @@
+---
+import { bath, bathDoor, columns, desk, exitDoor, galleryEdge, groveTrees, living, main, opening,
+  outsideDoor, partition, readingNook, stairs, study, terrace, upper } from '../scripts/webgl/museum-plan';
+import { bridgeEnd, bridgePoint, fallAngle, garden } from '../scripts/webgl/museum-trail';
+
+interface Props { stops:number[]; labels:string[] }
+const { stops, labels }=Astro.props;
+const { west:W, east:E, north:N, south:S }=main;
+const { start, end, north:sn, south:ss, steps }=stairs;
+const run=(end-start)/steps, mid=(sn+ss)/2;
+const gridX=[bath.west,study.west,W,end,E];
+const gridY=[S,study.south,bath.north,study.north,N];
+const floors=[{y:770,axes:[0,1,2,3,4],rows:[0,1,2,3,4]},{y:208,axes:[2,3,4],rows:[0,4]}];
+const mm=(n:number)=>Math.round(n*1000);
+const rect=({west,east,north,south}:typeof terrace)=>({x:west,y:north,width:east-west,height:south-north});
+const bridge=bridgePoint(0);
+const tread=Array.from({length:steps+1},(_,i)=>start+run*i);
+const siteEdge=garden[0];
+const siteWing=garden[4];
+const trees=groveTrees.map(({x,z,h},i)=>{
+  const r=.22*h;
+  const outline=Array.from({length:36},(_,j)=>{
+    const a=j*Math.PI/18,l=r*(.91+.085*Math.cos(9*a+i)+.075*Math.sin(5*a-i));
+    return [(l*Math.cos(a)).toFixed(2),(l*Math.sin(a)).toFixed(2)].join(',');
+  });
+  return {x,z,r,points:outline.join(' ')};
+});
+const pins=[
+  [-1.44,1.25],[9.35,.06],[-11.7,-1.23],[-20.78,3.69],[4.27,3.54],
+  [.39,5.78],[-3.33,-5.96],[-21.88,-.74],[-21.1,-9.48],[-13.43,-2.49],
+  [-14.04,.04],[-10.19,2.22],[1.58,-13.2],[-11.4,-19.25],[bridge.x,bridge.z],[-26.55,-21.58],
+];
+const mainOutline=`M${W} ${N}H${E}V${S}H${W}V${study.south}H${bath.west}V${bath.north}H${study.west}V${study.north}H${W}Z`;
+const cuts=[{x:W,to:end,y:N,n:6},{x:study.west,to:W,y:study.north,n:5},
+  {x:bath.west,to:outsideDoor.west,y:bath.north,n:4},{x:outsideDoor.east,to:bath.east,y:bath.north,n:4}];
+---
+<svg class="plan-drawing" viewBox="0 0 960 1060" role="group" aria-label="山居总平面及一、二层建筑平面图">
+  <defs>
+    <pattern id="plan-deck" patternUnits="userSpaceOnUse" width=".48" height=".35">
+      <path d="M0 0H.48" stroke="currentColor" stroke-width=".04" />
+    </pattern>
+    <path id="plan-column" d="M-.19-.19H.19V.19H-.19Z" fill="currentColor" stroke="none" />
+    <path id="plan-mark" d="M-4.5 4.5l9-9" stroke-width="2.1" />
+  </defs>
+  <g class="site" transform="translate(258 304) scale(8)">
+    <g class="terrain">
+      <path d="M-29-26Q-27-31-22-31T-14-35Q-9-37-7-29T2-23Q10-23 15-17M-30-27Q-28-32-22-32.2T-14-36.3Q-8-38-6-30T2-24.3Q11-24.5 16-18M-28-24Q-25-29-21-29T-14-33Q-10-35-9-28T2-21Q12-21 14-15"/>
+      <path d="M-28-16Q-18-14-17-20T-15-27M-29-17Q-20-15-18.5-21T-16-27M-28-18.6Q-21-17-20-22T-17-27M-27 5Q-27 10-20 9T-5 11 15 9M-28 4Q-28 11-20 10T-5 12 16 10"/>
+    </g>
+    <path class="site-boundary" d={`M${siteWing.west} ${siteWing.north} L${siteWing.east} ${siteWing.north} Q-9.5-28-9.6-21Q-9.4-19.3-7-19.2L5-19Q9-18 ${siteEdge.east+.8} -15 L9.4-10.1L7-8H-5.6L-7-6.2H-13L-15-11Q-16-15-14.3-20L-13.95-27Z`}/>
+    <path class="site-house" d={mainOutline}/>
+    <path d={`M${study.west} ${study.north}V${study.south}M${W} ${study.north}V${study.south}`}/>
+    <rect {...rect(terrace)} fill="url(#plan-deck)" />
+    <rect x="-24.19" y="-12" width="6.13" height="4.77" rx="1.6" class="paper"/>
+    <g transform={`translate(${bridge.x} ${bridge.z}) rotate(${fallAngle*180/Math.PI})`}>
+      <rect x={-bridgeEnd} y="-.94" width={2*bridgeEnd} height="1.88" class="paper"/>
+      <path d={`M${-bridgeEnd} -.65H${bridgeEnd}M${-bridgeEnd} .65H${bridgeEnd}`}/>
+      <path d="M-5.45-.94L-8-.94Q-13.5-1-16 4M-5.45.94H-8Q-12 .94-14.7 5.2"/>
+      {Array.from({length:8},(_,k)=><path d={`M${-6.1-k*.61} ${-.94+.02*k*k}l.2 1.88`} />)}
+    </g>
+    <path class="walk" d="M-7.15-6.45Q-6.8-12-9.2-13.54T-11.46-19Q-11.9-32-15.2-29.9M-7.2-11.25Q-5.42-16.4-.55-14T6.4-16.1"/>
+    <rect x="-13.92" y="-20.54" width="4.76" height="2.8" fill="url(#plan-deck)" />
+    {trees.map(({x,z,r,points})=><g transform={`translate(${x} ${z})`}>
+      <polygon points={points}/><circle r={r*.64} class="terrain"/><path d="M-.32 0H.32M0-.32V.32"/>
+    </g>)}
+  </g>
+  <g transform="translate(392 66)">
+    <text y="-41" class="north">北</text>
+    <circle r="29" stroke-width="1.4"/>
+    <path d="M0-29L-7 28 0 18 7 28Z" stroke-width="1.6"/>
+    <path d="M0-29L-7 28 0 18Z" fill="currentColor"/>
+  </g>
+  {floors.map(({y,axes,rows},f)=>{
+    const X=(i:number)=>600+20*gridX[i];
+    const Y=(i:number)=>y+20*gridY[i];
+    const bottom=Y(0),left=X(axes[0]),right=X(4),top=Y(4);
+    return <g>
+      <g class="axis">
+        {axes.map(i=><path d={`M${X(i)} ${(f||i>1?top:i===0?Y(2):Y(3))-10}V${bottom+56}`}/>)}
+        {rows.map(i=><path d={`M${(f||i===4?left:i===3?X(1):X(0))-10} ${Y(i)}H${right+64}`}/>)}
+      </g>
+      <g class="dimensions">
+        {axes.map((i,k)=><g>
+          <path d={`M${X(i)} ${(f||i>1?bottom:Y(1))+5}V${bottom+54}`}/>
+          <use href="#plan-mark" x={X(i)} y={bottom+24} />
+          {(k===0||i===4)&&<use href="#plan-mark" x={X(i)} y={bottom+47} />}
+          {k>0&&<text x={(X(i)+X(axes[k-1]))/2} y={bottom+19}>{mm(gridX[i]-gridX[axes[k-1]])}</text>}
+          <circle cx={X(i)} cy={bottom+72} r="16" />
+          <text class="axis-number" x={X(i)} y={bottom+78}>{i+1}</text>
+        </g>)}
+        <path d={`M${left-5} ${bottom+24}H${right+5}M${left-5} ${bottom+47}H${right+5}`}/>
+        <text x={(left+right)/2} y={bottom+42}>{mm(E-gridX[axes[0]])}</text>
+        {rows.map((i,k)=><g>
+          <path d={`M${right+5} ${Y(i)}H${right+56}`}/>
+          <use href="#plan-mark" x={right+25} y={Y(i)}/>
+          {(i===0||i===4)&&<use href="#plan-mark" x={right+49} y={Y(i)}/>}
+          {!f&&k>0&&<text transform={`translate(${right+20} ${(Y(i)+Y(rows[k-1]))/2}) rotate(-90)`}>{mm(gridY[rows[k-1]]-gridY[i])}</text>}
+          <circle cx={right+80} cy={Y(i)} r="16"/>
+          <text class="axis-number" x={right+80} y={Y(i)+6}>{'ABCDE'[i]}</text>
+        </g>)}
+        <path d={`M${right+25} ${top-5}V${bottom+5}`}/>
+        <path d={`M${right+49} ${top-5}V${bottom+5}`}/>
+        <text transform={`translate(${right+44} ${y}) rotate(-90)`}>{mm(S-N)}</text>
+        {f?<g>
+          <path d={`M${X(3)+7} ${y+galleryEdge*20}H${right+30}`}/>
+          <use href="#plan-mark" x={right+25} y={y+galleryEdge*20}/>
+          <text transform={`translate(${right+20} ${y+(N+galleryEdge)*10}) rotate(-90)`}>{mm(galleryEdge-N)}</text>
+          <text transform={`translate(${right+20} ${y+(S+galleryEdge)*10}) rotate(-90)`}>{mm(S-galleryEdge)}</text>
+        </g>:<g transform={`translate(${left-26} ${Y(2)}) rotate(-90)`}>
+          <path d={`M-5 0H${(terrace.south-terrace.north)*20+5}M0-4V20M${(terrace.south-terrace.north)*20}-4V20`}/>
+          <use href="#plan-mark" transform="scale(1 -1)"/>
+          <use href="#plan-mark" transform="scale(1 -1)" x={(terrace.south-terrace.north)*20}/>
+          <text x={(terrace.south-terrace.north)*10} y="-5">{mm(terrace.south-terrace.north)}</text>
+        </g>}
+      </g>
+      <g class="floor" transform={`translate(600 ${y}) scale(20)`}>
+        <g class="cut">
+          <path d={`M${end} ${N}H${E}V${S}H${W}`}/>
+          {f?<path d={`M${W} ${S}V${N}`}/>:<path d={`M${W} ${S}V${opening.south}M${W} ${opening.north}V${exitDoor.south}M${W} ${exitDoor.north}V${N}M${W} ${study.south}H${bath.west}V${bath.north}M${study.west} ${study.north}V${bathDoor.north}M${study.west} ${bathDoor.south}V${bath.south}M${bath.west} ${partition.z}H${partition.west}M${partition.east} ${partition.z}H${bath.east}`}/>}
+        </g>
+        {cuts.slice(0,f?1:4).map(({x,to,y:z,n})=><g>
+          <path d={`M${x} ${z-.11}H${to}M${x} ${z}H${to}M${x} ${z+.11}H${to}`}/>
+          {Array.from({length:n+1},(_,i)=><use href="#plan-column" x={x+i*(to-x)/n} y={z}/>)}
+        </g>)}
+        {columns.filter(p=>!f||p.z>galleryEdge||p.x>end).map(({x,z})=><use href="#plan-column" x={x} y={z}/>)}
+        {f?<g>
+          <path class="rail" d={`M${end} ${N}V${sn}M${end} ${ss}V${galleryEdge}H${W}`}/>
+          <path d={`M${end+.14} ${N}V${sn}M${end+.14} ${ss}V${galleryEdge+.14}H${W}`}/>
+          <path class="hidden-line" d={`M${W} ${N}L${end} ${galleryEdge}M${W} ${galleryEdge}L${end} ${N}`}/>
+          <g class="fit">
+            <rect x="-5.4" y="4.48" width="2.77" height="3.33"/>
+            <path d="M-5.25 6.05h2.47v1.54h-2.47zM-5.4 5.84h2.77M-5.2 4.7h1.03v.82H-5.2zM-3.89 4.7h1.03v.82h-1.03zM-2.58 7.93V6.68H2.03v1.25M-5.48 3.52h3.83M2.18 8V5.04h.13V8"/>
+            <rect {...rect(readingNook)}/><path d="M9.1 5.1h2.23v2.3H9.1zM9.6 5.7h1.21v1.1H9.6zM8.8 5.92H7.3v1.93h1.5"/>
+          </g>
+        </g>:<g>
+          <g class="fit">
+            <rect {...rect(terrace)} fill="url(#plan-deck)"/>
+            <rect x="-24.19" y="-12.01" width="6.13" height="4.77" rx="1.42" class="paper"/>
+            <rect x="-23.94" y="-11.76" width="5.63" height="4.27" rx="1.21"/>
+            <path d="M-22-6.91h1.78v.85H-22zM-22-6.49h1.78M-24.8-12.4H-17.2V-3.5M-24.8-12.4V-3.5M-24.8-6H-17.2"/>
+            <path d="M-25-2.86h1.13v4.17H-25M-25-1.47h1.13M-25-.08h1.13M-19.05 2.04V-.64h2.14M-19.05 2.04h2.12M-25 4.68h1.67v.76M-21.33 5.46V4.79h3.73v.67"/>
+            {[-2.2,-.83,.56].map(z=><circle cx="-24.43" cy={z} r=".28"/>)}
+            <path d="M-16.46-4.95h2.53v1.76h-2.53zM-16.46-2.78h.52v4.32h-.52zM-6.61-5.36h.55v2.73h-.55zM-4.96-7.7h.94v1.8h-.94z"/>
+            <rect {...rect(desk)}/><path d="M-12.36-3.13h.82v.78h-.82zM-10.34-1.04h1.37v2.07h-1.37zM-10.59-.69h-.54V.64h.54M-8.71-.69h.54V.64h-.54"/>
+            <rect {...rect(living)}/><path d="M.49-.94h3.22v2.37H.49zM.62 2.07H3.5v.58H.62zM.62-2.06H3.5v.58H.62z"/>
+            <rect x="5.32" y="4.54" width="3.46" height="1.36"/>
+            <path d="M4.45 7.96V7.06h6.6V4.6h.9M5.57 7.06v.9M6.06 7.23h1.09v.55H6.06zM4.66-2.47h1.85v.74H4.66zM-4.95 7.96v-.62h2.45v.62"/>
+            <circle cx="9.64" cy="7.52" r=".22"/><circle cx="10.3" cy="7.52" r=".22"/>
+            <path d="M-16.8-5.72V-7.2H-6.1V-5.72M-5.55-8.19V-9.48H6.8v1.29"/>
+          </g>
+          <g>
+            <path class="leaf" d={`M${W} ${exitDoor.north}h.73M${W} ${exitDoor.south}h.73M${W+.21} ${opening.north}v-1.95M${W+.21} ${opening.south}v1.95`}/>
+            <path d={`M${W+.73} ${exitDoor.north}a.73.73 0 0 1-.73.73a.73.73 0 0 1 .73.73M${W} ${opening.north}V${opening.south}M${W+.1} ${opening.north}V${opening.south}`}/>
+            <path d="M-5.1-1.02V-2.8m-.14.32.14-.32.14.32M-5.1 1.02V2.8m-.14-.32.14.32.14-.32M-17.1 2.5h.62M-17.1 4.56h.62M-21 1.33v.4M-19.23 1.33v.4"/>
+          </g>
+        </g>}
+        <g class="stairs">
+          <rect x={start} y={sn} width={end-start} height={ss-sn} class="paper"/>
+          {tread.map((x,i)=><path class={!f&&i>9?'hidden-line':''} d={`M${x} ${sn}V${ss}`}/>)}
+          {!f&&<path class="cut-break" d={`M${tread[10]} ${sn-.14}l-.34 1.1 .27.11-.65.37.27.11-.3.99`}/>}
+          <path class="direction" d={f?`M${end-.18} ${mid}H${start+.2}l.48-.21m-.48.21.48.21`:`M${start+.18} ${mid}H${tread[8]}l-.48-.21m.48.21-.48.21`}/>
+        </g>
+      </g>
+      <text class="detail" x={f?600+20*end+18:600+20*start-17} y={y+20*mid+6}>{f?'下':'上'}</text>
+      {f&&<text class="void-label" x="612" y="235">挑 空</text>}
+      <g class="datum" transform={f?'translate(770 262)':'translate(558 842)'}>
+        <path d="M0 0l-10-10H54M0 0l10-10M-15 0h30"/>
+        <text x="22" y="-15">{f?'+'+upper.toFixed(3):'±0.000'}</text>
+      </g>
+    </g>
+  })}
+  {[[51,472,'总平面图',500],[497,497,'二层平面图',200],[276,1048,'一层平面图',200]].map(([x,y,title,ratio])=>(
+    <g transform={`translate(${x} ${y})`} class="title-line">
+      <text x="0" y="0">{title}</text>
+      <path d="M0 8H128"/>
+      <g transform="translate(163 -1)" class="ruler">
+        <g transform={ratio===500?'scale(.8 1)':undefined}>
+          <path d="M0 0v-7H200v7H0M50-7v7m50-7v7m50-7v7"/>
+          <path fill="currentColor" d="M0-7H50V0H0ZM100-7H150V0H100Z"/>
+        </g>
+        <text x="0" y="-14">0</text>
+        <text x={ratio===500?80:100} y="-14">{ratio===500?10:5}</text>
+        <text x={ratio===500?160:200} y="-14">{ratio===500?20:10} m</text>
+      </g>
+      <text class="ratio" x="144" y="0">{`1∶${ratio}`}</text>
+    </g>
+  ))}
+  {stops.map((i,k)=>{
+    const [u,v]=pins[i];
+    const x=i>=12?258+8*u:600+20*u;
+    const y=i>=12?304+8*v:(i===1||i===5?208:770)+20*v;
+    return <g data-plan-pin={i} transform={`translate(${x} ${y})`} role="button" tabindex="0" aria-label={labels[i]}>
+      <circle r="25" fill="transparent" stroke="none"/>
+      <circle r="14" class="pin-disc"/>
+      <text y="5.5">{String(k+1).padStart(2,'0')}</text>
+    </g>
+  })}
+</svg>
+<style>
+  .plan-drawing {
+    display:block; width:100%; height:auto; color:#e3e1d9; fill:none; stroke:currentColor;
+    --paper:#141413; font-family:var(--font-sans-book); font-variant-numeric:tabular-nums;
+    font-feature-settings:normal; text-anchor:middle; user-select:none;
+  }
+  text {stroke:none;fill:currentColor;font-size:16px;}
+  .paper,.dimensions circle {fill:var(--paper);}
+  .site {stroke-width:.145;}
+  .terrain {stroke-width:.112;opacity:.45;}
+  .site-house {stroke-width:.35;fill:currentColor;fill-opacity:.13;}
+  .site-boundary {stroke-width:.19;}
+  .walk {stroke-width:.29;stroke-dasharray:.64 .38;}
+  .north {font:21px var(--font-reading);}
+  .axis {stroke-width:1;stroke-dasharray:21 4 2 4;opacity:.36;}
+  .dimensions,.datum,.ruler {stroke-width:1.1;}
+  .dimensions {color:#c0c0b9;}
+  .dimensions text,.datum text {paint-order:stroke;stroke:var(--paper);stroke-width:3;}
+  .axis-number {font:17px var(--font-sans);}
+  .floor {stroke-width:.062;stroke-linejoin:miter;}
+  .cut {stroke-width:.22;stroke-linecap:square;}
+  .fit {stroke-width:.066;opacity:.73;}
+  .leaf,.rail {stroke-width:.11;}
+  .hidden-line {stroke-dasharray:.25 .2;opacity:.65;}
+  .stairs {stroke-width:.062;}
+  .direction {stroke-width:.093;}
+  .cut-break {stroke-width:.105;}
+  .detail,.void-label {font-family:var(--font-reading);font-size:17px;paint-order:stroke;stroke:var(--paper);stroke-width:5;}
+  .void-label {font-size:19px;}
+  .title-line>text {font:22px var(--font-reading);letter-spacing:.13em;text-anchor:start;}
+  .title-line>path {stroke-width:2.6;}
+  .title-line .ratio {display:none;}
+  .pin-disc {stroke-width:1.5;fill:var(--paper);}
+  [data-plan-pin] {cursor:pointer;outline:none;}
+  [data-plan-pin] text {font:16px var(--font-sans);letter-spacing:.012em;pointer-events:none;}
+  [data-plan-pin]:is(:focus-visible,:hover,[aria-current="location"]) .pin-disc {fill:currentColor;}
+  [data-plan-pin]:is(:focus-visible,:hover,[aria-current="location"]) text {fill:var(--paper);}
+  [data-plan-pin]:focus-visible .pin-disc {stroke-width:4;}
+  @media screen and (max-width:760px) {
+    :global(.plan-viewport:not([data-zoomed])) .pin-disc {r:20px;stroke-width:2;}
+    :global(.plan-viewport:not([data-zoomed])) [data-plan-pin] text {font-size:23px;transform:translateY(2.5px);}
+  }
+  @media print {
+    .plan-drawing {color:#131313;--paper:white;}
+    .dimensions {color:inherit;}
+    .pin-disc {r:12px;stroke-width:1;fill:white!important;}
+    [data-plan-pin] text {font-size:15px;fill:currentColor!important;}
+    .title-line .ratio {display:block;font:16px var(--font-sans-book);letter-spacing:0;}
+    .ruler {transform:translate(222px,-1px);}
+  }
+</style>

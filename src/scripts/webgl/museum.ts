@@ -57,7 +57,7 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
   const controller = new AbortController();
   const { signal } = controller;
   const source=room.querySelector<HTMLImageElement>('.memo-source img')!;
-  const {frames,plaques,surfaces,papers,memo,stations,dust,floor,sun,exterior,environment} =
+  const {frames,plaques,surfaces,papers,memo,stations,dust,floor,sun,exterior,disposeEnvironment} =
     buildMuseum(scene,thumbs,captions,renderer,assets,signal,source,cover);
   const labels = replace && new MutationObserver(changes=>{
     const updated = new Set(changes.map(entry=>(entry.target instanceof Element ? entry.target : entry.target.parentElement)?.closest('[data-caption],.art-number b')));
@@ -124,7 +124,7 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
 
   let stageWidth=0,stageHeight=0;
   function reportArea() {
-    const area=areaAt(pose);
+    const area=walking || route ? areaAt(pose) : stations[selected].area;
     if(area!==reportedArea) {
       if (reportedArea>=0 && walking && !route && !reading) onVisit(area);
       reportedArea=area;
@@ -154,12 +154,16 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
     const reflectionScale=min(.55,Math.sqrt(540000/(w*h)));
     floor.getRenderTarget().setSize(Math.ceil(w*reflectionScale),Math.ceil(h*reflectionScale));
     floor.forceUpdate=true;
-    if (!walking && !route) Object.assign(pose,viewPainting(selected));
+    if (!walking) {
+      const target=viewPainting(selected);
+      if(route) travel(target,false);
+      else Object.assign(pose,target);
+    }
   }
 
   function viewPainting(i:number):Pose {
     const s=stations[i];
-    const tan=Math.tan(degToRad(camera.fov*.5));
+    const tan=Math.tan(degToRad(normalFov*.5));
     const distance=min(s.area===3 ? 3.36 : 4,max(2.38,(s.h*.5+.62)/tan,(s.plaqueX+.24)/(tan*camera.aspect))+.227);
     const side=min(.21,.12/camera.aspect);
     return {
@@ -413,7 +417,7 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
 
   function draw(now:number) {
     raf=requestAnimationFrame(draw);
-    if(document.hidden || busy() || !focused) {
+    if(document.hidden || busy() || !focused || gl.isContextLost()) {
       last=now;
       keys.clear();
       return;
@@ -460,6 +464,24 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
   stageSize.observe(stage);
   const observer=new IntersectionObserver(([entry])=>{focused=entry.isIntersecting;});
   observer.observe(canvas);
+  function releaseGraphics() {
+    const resources = new Set<{dispose:()=>void}>([...previews,...originals.values()]);
+    scene.traverse(item=>{
+      if (item.geometry) resources.add(item.geometry);
+      if (item.material) {
+        resources.add(item.material);
+        if(item.material.map)resources.add(item.material.map);
+      }
+      if (item.isInstancedMesh)resources.add(item);
+    });
+    floor.getRenderTarget().dispose();
+    film.dispose();
+    sun.shadow.dispose();
+    disposeEnvironment();
+    assets.dispose();
+    resources.forEach(r=>r.dispose());
+  }
+  canvas.addEventListener('webglcontextlost',releaseGraphics,{signal});
   draw(performance.now());
 
   return {
@@ -480,21 +502,7 @@ export async function enterMuseum({room, stage, index, show, inspect, replace, o
       observer.disconnect();
       stageSize.disconnect();
       labels?.disconnect();
-      const resources = new Set<{dispose:()=>void}>([...previews,...originals.values()]);
-      scene.traverse((item)=>{
-        if (item.geometry) resources.add(item.geometry);
-        if (item.material) {
-          resources.add(item.material);
-          if(item.material.map)resources.add(item.material.map);
-        }
-        if (item.isInstancedMesh)resources.add(item);
-      });
-      floor.getRenderTarget().dispose();
-      film.dispose();
-      sun.shadow.dispose();
-      environment.dispose();
-      assets.dispose();
-      resources.forEach(r=>r.dispose());
+      releaseGraphics();
       renderer.dispose();
       renderer.forceContextLoss();
     },

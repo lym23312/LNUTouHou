@@ -248,22 +248,34 @@ export function buildMuseum(scene:T.Scene, previews:HTMLImageElement[], captions
   });
   for(const finish of finishes)interiorMaterial(finish,assets.bounce,finish.map===assets.wood?'wood':'plain');
 
-  const capture=new T.WebGLCubeRenderTarget(256,{type:T.HalfFloatType});
-  const probe=new T.CubeCamera(.06,landscapeFar,capture);
-  probe.position.set(-.5,2.7,-.6);
-  const ground = new T.Mesh(new T.ShapeGeometry(footprint()),new T.MeshBasicMaterial({color:0x39332f}));
-  ground.rotation.x=-Math.PI/2;
-  scene.add(ground);
-  probe.update(renderer,scene);
-  ground.removeFromParent();
-  ground.geometry.dispose();
-  ground.material.dispose();
-  const pmrem=new T.PMREMGenerator(renderer);
-  const environment=pmrem.fromCubemap(capture.texture);
-  scene.environment=environment.texture;
+  function captureEnvironment() {
+    const capture=new T.WebGLCubeRenderTarget(256,{type:T.HalfFloatType});
+    const probe=new T.CubeCamera(.06,landscapeFar,capture);
+    probe.position.set(-.5,2.7,-.6);
+    const ground=new T.Mesh(new T.ShapeGeometry(footprint()),new T.MeshBasicMaterial({color:0x39332f}));
+    ground.rotation.x=-Math.PI/2;
+    scene.environment=null;
+    floor.visible=false;
+    sun.shadow.needsUpdate=true;
+    scene.add(ground);
+    probe.update(renderer,scene);
+    ground.removeFromParent();
+    ground.geometry.dispose();
+    ground.material.dispose();
+    const pmrem=new T.PMREMGenerator(renderer);
+    const target=pmrem.fromCubemap(capture.texture);
+    scene.environment=target.texture;
+    pmrem.dispose();
+    capture.dispose();
+    floor.visible=true;
+    floor.forceUpdate=true;
+    return target;
+  }
+  let environment=captureEnvironment();
   scene.environmentIntensity=1.05;
-  pmrem.dispose();
-  capture.dispose();
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{
+    environment=captureEnvironment();
+  },{signal});
   Object.assign(floor.material.uniforms,sunUniforms(sun));
   floor.rotation.x=-Math.PI/2;
   scene.add(floor);
@@ -280,5 +292,6 @@ export function buildMuseum(scene:T.Scene, previews:HTMLImageElement[], captions
     bell.rotation.z=.075*Math.sin(2.7*time)+.051*Math.sin(time*4.1);
     bell.rotation.y=.52*Math.sin(.91*time);
   }
-  return {frames, plaques, surfaces, papers, memo, stations, floor, dust, sun, exterior:update, environment};
+  return {frames, plaques, surfaces, papers, memo, stations, floor, dust, sun, exterior:update,
+    disposeEnvironment:()=>environment.dispose()};
 }

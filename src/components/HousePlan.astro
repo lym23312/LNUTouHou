@@ -1,13 +1,9 @@
 ---
+import HouseDrawing from './HouseDrawing.astro';
 import Editable from './Editable.astro';
 import { rooms } from '../scripts/webgl/museum-plan';
 const roomName=(i:number)=>Astro.locals.edits.fields['gallery.residence.'+i]?.text ?? rooms[i].label;
 const stops=[6,0,4,2,9,10,11,3,7,8,1,5,12,13,14,15];
-const locations=[
-  [341,148],[407,308],[166,142],[50,190],[404,196],
-  [292,340],[270,96],[47,142],[49,46],[143,104],[111,155],[196,174],
-  [243,27],[170,-23],[100,-103],[39,-63],
-];
 ---
 <nav class="museum-areas" aria-label="馆内导览">
   <button data-guide type="button" aria-controls="house-plan" aria-expanded="false">
@@ -21,80 +17,110 @@ const locations=[
 <dialog id="house-plan" aria-label="宅邸导览" data-lenis-prevent>
   <header>
     <Editable field="gallery.plan" text="宅邸导览" single />
-    <button type="button" data-close-plan aria-label="关闭导览" autofocus>×</button>
+    <div class="plan-controls">
+      <button type="button" data-plan-zoom="-1" aria-label="缩小平面图" disabled>−</button>
+      <button type="button" data-plan-zoom="1" aria-label="放大平面图">+</button>
+      <button type="button" data-close-plan aria-label="关闭导览" autofocus>×</button>
+    </div>
   </header>
   <div class="plan-body">
-    <svg class="plan-drawing" viewBox="0 -153 462 533" role="group" aria-label="山居平面图">
-      <g fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round">
-        <path d="M232 99H93V8H8v207h224v22h218V75H232v7M8 99h29m25 0h31v75m0 21v20M8 165h38m19 0h28M232 99v38m0 39v39"/>
-        <path d="M53-81l77-51 10 14-77 51zM58-79l72-48m-68 55 73-48"/>
-        <path opacity=".7" d="M11-21q8-32 42-60m-24 60q7-24 34-46m67-65 28-5 29 39 10 41 54 3 42 18 87 12 29 43-36 35-143 6-19 31h-84l-13-50 23-65 9-56-6-28"/>
-        <path stroke-dasharray="3 4" d="M232 91h-21l7-47q17-19 29-17t85-13M242 27q-68 11-73-49t-34-100"/>
-        <g opacity=".52"><path d="M128 65q-9-45 17-72m51-39q83 5 118 22t64 7M20-34l12 5m-8-14 12 5m-7-14 12 5"/>
-          {[[178,46],[211,-17],[273,42],[308,1],[356,39],[376,8],[274,-13],[321,29]].map(([x,y])=><circle cx={x} cy={y} r="12"/>)}
-        </g>
-        <path d="M232 272h218v89H232v-42h151v-47zM335 319v16m0 13v13"/>
-        <g stroke-width=".8" opacity=".52">
-          <path d="M15 17q27-8 49-2t16 37Q76 74 46 69T15 43zM24 23q26-8 43-1t4 33Q36 68 24 41z"/>
-          <path d="M22 111v42h-8v-42zm0 16h-7m7 14h-7m54 31H42v-5M84 194v16H52m-42-6h25"/>
-          <path d="M147 108h39v15h-39zm12 17v7h9v-7zm-55 16v29h-6v-29zm22 63v-6h76v6"/>
-          <path d="M295 144h32v17h-32zM292 167v9h37v-9zm74 30h38v11h-38zm-2 25h73v-27h7v34h-80zM249 85v24h-9V85z"/>
-          <path d="M292 103h88v20h-88zm0 173h88v18h-88zm-49 54h37v23h-37zm63 22h21v6h-21zm106-5v8h33v-8z"/>
-          {Array.from({length:21},(_,k)=><path d={`M${296+k*4} 103v20m0 153v18`} />)}
-          <path d="M230 244h220M231 367h219" stroke-dasharray="2 4"/>
-        </g>
-      </g>
-      <g class="plan-level" fill="currentColor"><text x="400" y="62">1F</text><text x="166" y="347">2F</text></g>
-      {locations.map(([x,y],i)=>(
-        <g data-plan-pin={i} transform={`translate(${x} ${y})`} role="button" tabindex="0" aria-label={roomName(i)}>
-          <circle r="20" fill="transparent" />
-          <circle r="13" class="pin-disc" />
-          <text y="4" text-anchor="middle">{String(stops.indexOf(i)+1).padStart(2,'0')}</text>
-        </g>
-      ))}
-    </svg>
+    <div class="plan-viewport" tabindex="0" role="region" aria-label="建筑平面图">
+      <HouseDrawing {stops} labels={rooms.map((_,i)=>roomName(i))} />
+    </div>
     <div class="plan-stops">
+      <h2 class="sheet-only">房间及场地名称表</h2>
       {stops.map((i,k)=>(
         <button type="button" data-area={i} data-room={rooms[i].key}>
           <small>{String(k+1).padStart(2,'0')}</small>
           <span><Editable field={`gallery.residence.${i}`} text={rooms[i].label} single /></span>
+          <span class="sheet-only">{k<10?'一层':k<12?'二层':'室外'}</span>
           <span aria-hidden="true">↗</span>
         </button>
       ))}
+      <div class="sheet-only sheet-notes">
+        <p>平面尺寸以毫米计，标高以米计。</p>
+        <p>首层室内地坪为 ±0.000，图中上方为场景北向。</p>
+        <p>场地等高线为示意。图纸仅供虚拟场景导览。</p>
+      </div>
+      <div class="sheet-only sheet-title">
+        <strong>妖怪之山　射命丸邸</strong>
+        <b>宅邸导览平面图</b>
+        <span>比例</span><span>1∶200、1∶500</span><span>图号</span><span>建导 01</span>
+        <span>编制</span><span>LNU 東方社</span><span>图幅</span><span>A3</span>
+      </div>
     </div>
   </div>
 </dialog>
 <style>
   #house-plan {
-    color:#efeeea; background:#121211fa; border:1px solid #ffffff40; width:min(820px,93vw);
-    padding:0 clamp(16px,3.5vw,40px) 24px; max-height:88svh; margin:auto; overscroll-behavior:contain; z-index:10;
+    color:#efeeea; background:#141413; border:1px solid #ffffff40;
+    width:min(1180px,96vw,calc(85svh + 285px)); max-height:94svh; margin:auto;
+    padding:0 clamp(18px,2.7vw,36px) 18px; overflow:auto;overscroll-behavior:contain;z-index:10;
   }
-  #house-plan::backdrop {background:#09090877;backdrop-filter:blur(6px);}
-  #house-plan header { display:flex;align-items:center;justify-content:space-between;min-height:64px;border-bottom:1px solid #ffffff40; font:18px var(--font-reading); }
-  [data-close-plan] {text-align:center; font:27px var(--font-ui); height:44px; width:44px; margin-right:-10px;}
-  .plan-body {display:grid;grid-template-columns:1.75fr 1fr; gap:clamp(16px,3.3vw,60px);align-items:center; padding-top:12px;}
-  .plan-drawing {width:100%;color:#d5d2c6; touch-action:manipulation;}
-  [data-plan-pin] {cursor:pointer; fill:#f7f6ed; font:12px var(--font-sans-book);}
-  .pin-disc {stroke:#b4b3aa;stroke-width:1px; fill:#181816;}
-  [data-plan-pin]:is(:focus-visible,:hover,[aria-current="location"]) .pin-disc {fill:#efece1;}
-  [data-plan-pin]:is(:focus-visible,:hover,[aria-current="location"]) text {fill:#141413;}
-  .plan-level {font:21px var(--font-sans); letter-spacing:-.04em;}
-  .plan-stops button {display:grid; width:100%;grid-template-columns:27px minmax(0,1fr) 20px; min-height:clamp(32px,4.4svh,45px); border-bottom:1px solid #ffffff23; align-items:center; font:15px var(--font-reading); color:#c2c1bd;}
-  .plan-stops small {color:#999; font:12px var(--font-sans-book);}
-  .plan-stops button :last-child[aria-hidden] {font:16px var(--font-ui); text-align:center; opacity:.46;}
+  #house-plan::backdrop {background:#09090888;backdrop-filter:blur(6px);}
+  #house-plan header {display:flex;align-items:center;justify-content:space-between;min-height:56px;border-bottom:1px solid #ffffff40;font:18px var(--font-reading);}
+  .plan-controls {display:flex;align-items:center;margin-right:-10px;}
+  .plan-controls button {text-align:center;font:25px var(--font-sans-book);height:42px;width:42px;}
+  .plan-controls button:disabled {opacity:.28;cursor:default;}
+  [data-close-plan] {margin-left:18px;}
+  .plan-body {display:grid;grid-template-columns:minmax(0,1fr) clamp(225px,24vw,302px);gap:clamp(18px,2.8vw,44px);padding-top:16px;}
+  .plan-viewport {min-width:0;width:min(100%,calc(85svh - 90px));max-height:min(850px,calc(94svh - 98px));overflow:auto;scrollbar-width:thin;scrollbar-color:#65645d transparent;place-self:center;}
+  .plan-viewport :global(.plan-drawing) {width:var(--plan-width,100%);max-width:none;max-height:none;max-inline-size:none;}
+  .plan-viewport[data-zoomed] {cursor:grab;overscroll-behavior:contain;}
+  .plan-viewport[data-zoomed]:active {cursor:grabbing;}
+  .plan-stops {display:grid;align-self:stretch;grid-auto-rows:1fr;}
+  .plan-stops button {display:grid;width:100%;grid-template-columns:32px minmax(0,1fr) 20px;min-height:32px;border-bottom:1px solid #ffffff23;align-items:center;font:15px var(--font-reading);color:#c2c1bd;}
+  .plan-stops small {color:#999;font:13px var(--font-sans-book);font-variant-numeric:tabular-nums;}
+  .plan-stops button :last-child[aria-hidden] {font:16px var(--font-ui);text-align:center;opacity:.46;}
   .plan-stops button:is([aria-current="location"],:hover) {color:white;border-color:#e7e6db;}
   .plan-stops button[aria-current="location"] small {color:white;}
-  @media(max-width:670px){
-    .plan-body {grid-template-columns:1fr; gap:7px;}
-    .plan-drawing {max-height:clamp(140px,calc(88svh - 450px),33svh);}
-    .plan-stops {display:grid;grid-template-columns:1fr 1fr; column-gap:14px;}
-    .plan-stops button {min-height:39px;font-size:14px;grid-template-columns:22px minmax(0,1fr) 18px;}
-    #house-plan header {min-height:50px;}
-  }
+  .sheet-only {display:none;}
   :global(html[data-editing]) #house-plan {position:absolute;inset:0;max-height:96%;}
-  @media(max-width:670px) {
-    :global(html[data-editing]) .plan-drawing {
-      max-height:clamp(130px,calc(94svh - 450px - var(--edit-height,80px)),33svh);
+  @media(max-width:760px){
+    #house-plan {padding:0 14px 16px;width:min(97vw,570px);}
+    .plan-body {grid-template-columns:1fr;gap:12px;padding-top:12px;}
+    .plan-stops {grid-template-columns:1fr 1fr;column-gap:14px;}
+    .plan-stops button {min-height:40px;font-size:14px;grid-template-columns:24px minmax(0,1fr) 18px;}
+    #house-plan header {min-height:48px;}
+    .plan-viewport {width:100%;max-height:clamp(268px,54svh,560px);}
+  }
+  @media(max-height:600px) and (min-width:761px) {
+    .plan-body {grid-template-columns:minmax(0,1fr) 40%;gap:16px;}
+    .plan-stops {grid-template-columns:1fr 1fr;gap:0 12px;}
+    .plan-stops button {font-size:13px;grid-template-columns:20px minmax(0,1fr) 16px;}
+  }
+  @page residence {size:A3 landscape;margin:0;}
+  @media print {
+    :global(html:has(#house-plan[open])),:global(body:has(#house-plan[open])) {
+      page:residence; width:420mm; height:296mm; margin:0; background:white;
     }
+    :global(body:has(#house-plan[open]) > :not(#swup)),
+    :global(.art-room:has(#house-plan[open]) > :not(#house-plan)),
+    #house-plan header,.plan-stops button [aria-hidden] {display:none!important;}
+    #house-plan::backdrop {background:white;backdrop-filter:none;}
+    #house-plan[open] {
+      position:fixed!important; inset:10mm 10mm auto 25mm!important; display:block; margin:0;
+      background:white; color:#111; border:.7mm solid; width:385mm; height:277mm;
+      max-height:none!important; max-width:none; padding:0; overflow:visible;
+    }
+    .plan-body {grid-template-columns:1fr 130mm;gap:0;padding:0;height:100%;}
+    .plan-viewport {width:240mm;height:265mm;max-height:none;overflow:visible;}
+    .plan-viewport :global(.plan-drawing) {width:240mm;height:265mm;}
+    .plan-stops {border-left:.5mm solid;grid-template-columns:1fr;grid-template-rows:15mm repeat(16,1fr) 33mm 50mm;gap:0;}
+    .sheet-only {display:block;}
+    .plan-stops h2 {font:5mm/15mm var(--font-reading);text-align:center;letter-spacing:1mm;border-bottom:.35mm solid;}
+    .plan-stops button,.plan-stops button:is([aria-current],:hover) {
+      min-height:0;color:inherit;grid-template-columns:20mm 1fr 26mm;text-align:center;
+      border-bottom:.18mm solid; font:4mm var(--font-cjk);
+    }
+    .plan-stops button>span {border-left:.18mm solid;display:grid;align-items:center;height:100%;}
+    .plan-stops button small,.plan-stops button[aria-current] small {color:inherit;font:4mm Arial,sans-serif;}
+    .sheet-notes {padding:4mm 6mm;font:3.6mm/8mm var(--font-cjk);text-align:left;}
+    .sheet-title {display:grid;grid-template-columns:18mm 1fr 18mm 32mm;grid-template-rows:16mm 14mm 1fr 1fr;border-top:.5mm solid;text-align:center;}
+    .sheet-title>* {display:grid;place-content:center;}
+    .sheet-title strong,.sheet-title b {grid-column:1/-1;font:6.3mm var(--font-reading);letter-spacing:1mm;}
+    .sheet-title b {font-size:5mm;border-top:.25mm solid;}
+    .sheet-title span {font:3.6mm var(--font-cjk);border-top:.25mm solid;}
+    .sheet-title span:not(:nth-of-type(4n+1)) {border-left:.25mm solid;}
   }
 </style>
