@@ -1,0 +1,18 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Picture from '../components/Picture.astro';
+import Impression from '../components/Impression.astro';
+import Editable from '../components/Editable.astro';
+---
+<Layout title={Astro.locals.edits.fields['work.22.title']?.text ?? '小游戏'} route="game">
+  <section class="game-place" data-print>
+    <Impression word="PLAY" wordField="game.word" mark="09" markField="game.mark" />
+    <Picture name="work22" alt="小游戏封面预留位置" />
+    <div>
+      <span class="game-kicker"><Editable field="game.kicker" text="LNU TOUHOU　/　PLAY" single /></span>
+      <h1><Editable field="work.22.title" text="小游戏" single /></h1>
+      <p><Editable field="game.note" text="小游戏还在做，暂且留个位置吧。" /></p>
+      <a href="/">←　<Editable field="contact.home" text="返回首页" single /></a>
+    </div>
+  </section>
+</Layout>

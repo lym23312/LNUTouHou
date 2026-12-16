@@ -1,0 +1,47 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Editable from '../../components/Editable.astro';
+import Picture from '../../components/Picture.astro';
+import BookContents from '../../components/BookContents.astro';
+import Impression from '../../components/Impression.astro';
+import essays from '../../data/essays.json';
+import { site } from '../../data/site';
+
+const first = `/book/${essays[0].slug}/`;
+const title = Astro.locals.edits.fields['book.title']?.text ?? 'Aya 杂感记录';
+const author = Astro.locals.edits.fields['book.author']?.text ?? 'HDC';
+const note = '关于幻想乡的种种见闻，以及一些自己的想法。';
+---
+<Layout route="book" title={title} description={Astro.locals.edits.fields['book.note']?.text ?? note}>
+  <div class="book-shelf" lang="zh-CN">
+    <div class="book-display" data-print>
+      <Impression word={title} wordField="book.title" mark={author} markField="book.author" />
+      <a href={first} class="book-cover" aria-label={`翻开《${title}》`} data-open-book>
+        <span class="book-object">
+          <span class="book-leaf"></span>
+          <span class="book-leaf"></span>
+          <span class="book-leaf"></span>
+          <span class="book-front">
+            <Picture name="bookCover" alt={`《${title}》封面`} />
+          </span>
+        </span>
+      </a>
+    </div>
+    <div class="book-index">
+      <div class="book-imprint">
+        <i class="book-dots" aria-hidden="true"></i>
+        <Editable field="about.profile.business.value" text={site.name} single />
+        <span class="book-category"><Editable field="book.imprint" text="社刊" single /></span>
+      </div>
+      <h1><Editable field="book.title" text="Aya 杂感记录" single /></h1>
+      <p class="book-byline"><Editable field="book.author" text="HDC" single /></p>
+      <p class="book-note"><Editable field="book.note" text={note} /></p>
+      <a class="book-start" href={first} data-open-book>
+        <span data-start-label><Editable field="book.start" text="开始阅读" single /></span>
+        <span data-resume-label hidden={!Astro.locals.editing}><Editable field="book.resume" text="继续阅读" single /></span>
+        <span class="book-start-arrow" aria-hidden="true">↗</span>
+      </a>
+      <BookContents />
+    </div>
+  </div>
+</Layout>

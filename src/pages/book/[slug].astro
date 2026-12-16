@@ -1,0 +1,113 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Editable from '../../components/Editable.astro';
+import BookContents from '../../components/BookContents.astro';
+import ChapterArt from '../../components/ChapterArt.astro';
+import Impression from '../../components/Impression.astro';
+import essays from '../../data/essays.json';
+
+export function getStaticPaths() {
+  return essays.map(({ slug }) => ({ params: { slug } }));
+}
+
+const index = essays.findIndex(item => item.slug === Astro.params.slug);
+if (index < 0) return Astro.rewrite('/404/');
+const essay = essays[index];
+const isPoem = essay.section === '自由诗';
+const previous = essays[index - 1];
+const next = essays[index + 1];
+const { fields } = Astro.locals.edits;
+const bookName = fields['book.title']?.text ?? 'Aya 杂感记录';
+const titleField = `book.${essay.slug}.title`;
+const title = fields[titleField]?.text ?? essay.title;
+const numberField = `book.${essay.slug}.number`;
+const number = String(index + 1).padStart(2, '0');
+const volume = [...new Set(essays.map(item => item.section))].indexOf(essay.section) + 1;
+const sectionField = `book.section.${volume}.title`;
+const section = fields[sectionField]?.text ?? essay.section;
+---
+<Layout route="book" title={`${title} · ${bookName}`} description={`${bookName} · ${section} · ${title}`}>
+  <article class="book-reader" data-article={essay.slug} data-night lang="zh-CN">
+    <nav class="book-ribbon" aria-label="阅读工具">
+      <a class="book-home" href="/book/" aria-label="返回书架">
+        <span aria-hidden="true">←</span>
+        <span class="book-home-title"><Editable field="book.title" text="Aya 杂感记录" single /></span>
+      </a>
+      <button type="button" data-show-contents aria-label="打开全书目录" aria-haspopup="dialog" aria-controls="book-toc">
+        <i class="book-dots" aria-hidden="true"></i>
+        <Editable field="book.contents" text="目录" single />
+      </button>
+      <button type="button" aria-label="缩小正文字号" data-type-step="-1"><Editable field="book.smaller" text="A−" single /></button>
+      <button type="button" aria-label="放大正文字号" data-type-step="1"><Editable field="book.larger" text="A+" single /></button>
+      <button type="button" data-night-switch aria-label="夜间阅读" aria-pressed="true">
+        <svg class="book-moon-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.9 14.5a8.5 8.5 0 0 1-10.6-11A9 9 0 1 0 19.9 14.5Z"/></svg>
+        <svg class="book-sun-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.5 2.5m11 11L20 20M4 20l2.5-2.5m11-11L20 4"/></svg>
+      </button>
+      <span class="book-page-ratio" aria-hidden="true">0%</span>
+      <span class="book-progress" role="progressbar" aria-label="本篇阅读进度" aria-valuenow="0"></span>
+    </nav>
+    <dialog id="book-toc" aria-label="全书目录">
+      <div class="book-toc-head">
+        <a href="/book/"><span aria-hidden="true">←</span> <Editable field="book.back" text="返回书架" single /></a>
+        <button type="button" aria-label="关闭目录" data-close-contents autofocus>×</button>
+      </div>
+      <div class="book-toc-body" data-lenis-prevent>
+        <BookContents current={essay.slug} />
+      </div>
+    </dialog>
+    <div class="book-page">
+      <header class="book-chapter" data-print>
+        <Impression word={title} wordField={titleField} mark={fields[numberField]?.text ?? number} markField={numberField} />
+        <div class="book-number"><Editable field={numberField} text={number} single /></div>
+        <div class="book-titling">
+          <p>
+            <span class="book-volume"><Editable field="book.volume" text="Vol." single /> <Editable field={`book.section.${volume}.number`} text={String(volume).padStart(2, '0')} single /></span>
+            <Editable field={sectionField} text={essay.section} single />
+          </p>
+          <h1 class:list={{ 'book-long-title': title.length > 8 }}>
+            <Editable field={titleField} text={essay.title} single />
+          </h1>
+          <div class="book-credit">
+            <Editable field="book.author" text="HDC" single />
+            {essay.date && <time><Editable field={`book.${essay.slug}.date`} text={essay.date} single /></time>}
+          </div>
+        </div>
+        <ChapterArt slug={essay.slug} />
+      </header>
+      <div class:list={['book-prose', { 'book-poem': isPoem }]}>
+        {essay.paragraphs.map((text, i) => {
+          const heading = text.startsWith('## ');
+          const Tag = heading ? 'h2' : 'p';
+          return (
+            <Tag class:list={{
+              'book-stanza': isPoem || text.includes('\n'),
+              'book-signature': essay.signed && i === essay.paragraphs.length - 1,
+            }}>
+              <Editable field={`book.${essay.slug}.p.${i}`} text={heading ? text.slice(3) : text} single={heading} />
+            </Tag>
+          );
+        })}
+      </div>
+      <div class="book-end" aria-hidden="true"><i class="book-dots"></i></div>
+      <nav class="book-neighbors" aria-label="篇目导航">
+        {previous && (
+          <a href={`/book/${previous.slug}/`} rel="prev">
+            <small>← <Editable field="book.previous" text="上一篇" single /></small>
+            <span class="book-neighbor-title"><Editable field={`book.${previous.slug}.title`} text={previous.title} single /></span>
+          </a>
+        )}
+        {next ? (
+          <a href={`/book/${next.slug}/`} rel="next">
+            <small><Editable field="book.next" text="下一篇" single /> →</small>
+            <span class="book-neighbor-title"><Editable field={`book.${next.slug}.title`} text={next.title} single /></span>
+          </a>
+        ) : (
+          <a href="/book/" rel="index">
+            <small><Editable field="book.index" text="返回目录" single /> ↑</small>
+            <span class="book-neighbor-title"><Editable field="book.title" text="Aya 杂感记录" single /></span>
+          </a>
+        )}
+      </nav>
+    </div>
+  </article>
+</Layout>

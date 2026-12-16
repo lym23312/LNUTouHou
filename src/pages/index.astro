@@ -1,0 +1,108 @@
+---
+import Layout from '../layouts/Layout.astro';
+import TextReveal from '../components/TextReveal.astro';
+import Editable from '../components/Editable.astro';
+import Picture from '../components/Picture.astro';
+import Impression from '../components/Impression.astro';
+import { fieldStyle } from '../data/edits';
+import { site } from '../data/site';
+import { homeWorks as entries } from '../data/works';
+import { pictures, pictureSrc } from '../data/pictures';
+
+const { editing, edits } = Astro.locals;
+const featured = Astro.locals.exhibition;
+const homeWorks = entries.map((entry,i) => {
+  const art = featured[i];
+  if (!art) return {...entry, numberField:`work.${entry.no}.number`};
+  return {
+    ...entry, title:art.title, role:art.artist, href:art.href,
+    titleField:art.field+'.title', roleField:art.field+'.role', numberField:art.field+'.number',
+  };
+});
+const headline = edits.fields['home.title'];
+const templateTitle = site.name.toUpperCase();
+const Entry = editing ? 'div' : 'a';
+const slides = homeWorks.map(work => ({
+  title: edits.fields[work.titleField]?.text ?? work.title,
+  role: edits.fields[work.roleField]?.text ?? work.role,
+  image: work.picture,
+  gallery: work.gallery.filter(key => edits.pictures[pictures[key].n]),
+  href: work.href,
+}));
+---
+<Layout route="index" homeIntro>
+  <div class="p-home">
+    <section class="p-home-mv" data-intro="pending" data-print>
+      <Impression word={templateTitle} wordField="home.title" mark="東方" markField="home.mark" mirrorWord />
+      <div class="p-home-mv__inner">
+        <div class="p-home-mv__contents">
+          <div class="p-home-mv__titles">
+            <h1 class="title">{editing ? (
+              <input type="text" aria-label="首页大标题" data-edit="home.title" data-single
+                value={headline?.text ?? templateTitle} style={fieldStyle(headline)}
+                placeholder={templateTitle} spellcheck="false" autocomplete="off" />
+            ) : <TextReveal field="home.title" text={templateTitle} manual />}</h1>
+            <p class="text"><TextReveal field="home.tagline" text={site.tagline} manual /></p>
+          </div>
+        </div>
+      </div>
+      <div class="p-home-mv__slider" id="webgl" data-works={JSON.stringify(slides)}>
+        <div class="p-home-mv__tiles" aria-hidden="true"></div>
+        <nav class="home-prints" aria-label="首页作品">
+          {slides.map((slide, i) => (
+            <Entry href={editing ? undefined : slide.href} aria-label={`${slide.title} · ${slide.role}`}>
+              <img src={pictureSrc(slide.image, edits.pictures)} alt={slide.title}
+                data-picture={editing ? pictures[slide.image].n : undefined} fetchpriority={i === 0 ? 'high' : 'auto'} />
+            </Entry>
+          ))}
+        </nav>
+      </div>
+      <nav class="home-reel" aria-label="作品索引" data-lenis-prevent>
+        {homeWorks.map((work, i) => (
+          <Entry href={editing ? undefined : work.href} draggable="false" tabindex={editing ? undefined : i === 0 ? 0 : -1}
+            aria-label={editing ? undefined : slides[i].title}>
+            <small><Editable field={work.numberField} text={String(i+1).padStart(2, '0')} single /></small>
+            <img src={pictureSrc(work.picture, edits.pictures)} alt="" draggable="false"
+              data-picture={editing ? pictures[work.picture].n : undefined} />
+            <Editable field={work.titleField} text={work.title} class="reel-title" single />
+          </Entry>
+        ))}
+      </nav>
+      <div class="home-caption">
+        <div class="home-current">
+          <span class="home-count">
+            {homeWorks.map((work,i) => (
+              <span data-home-number hidden={i !== 0}><Editable field={work.numberField} text={String(i+1).padStart(2,'0')} single /></span>
+            ))}
+            <small><Editable field="home.total" text={`/ ${slides.length}`} single /></small>
+          </span>
+          <div class="p-home-mv__list">
+            {homeWorks.map((work, i) => (
+              <Entry href={editing ? undefined : work.href} hidden={i !== 0}>
+                <span class="title"><Editable field={work.titleField} text={work.title} single /></span>
+                <span class="role"><Editable field={work.roleField} text={work.role} single /></span>
+              </Entry>
+            ))}
+          </div>
+        </div>
+        <div class="home-controls">
+          {editing && (
+            <details class="home-alternates">
+              <summary aria-label="悬停轮播图">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                  <rect x="6" y="3" width="15" height="14" rx="1" />
+                  <path d="M3 7v14h14M6 14l5-5 4 4 2-2 4 4" />
+                </svg>
+              </summary>
+              {homeWorks.map((work,i) => (
+                <div hidden={i !== 0}>{work.gallery.map(name => <Picture name={name} />)}</div>
+              ))}
+            </details>
+          )}
+          <button type="button" data-home-step="-1" aria-label="上一件作品">←</button>
+          <button type="button" data-home-step="1" aria-label="下一件作品">→</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</Layout>

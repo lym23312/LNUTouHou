@@ -1,0 +1,11 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Editable from '../components/Editable.astro';
+---
+<Layout title="404" route="404">
+  <section class="p-404-main">
+    <h1 class="p-404-main__title u-font-display"><Editable field="error404.title" text="404　Page Not Found" /></h1>
+    <p class="p-404-main__text"><Editable field="error404.description" text="没有找到这个页面。" /></p>
+    <p class="p-404-main__text"><a href="/">←　<Editable field="contact.home" text="返回首页" single /></a>　　 <a href="/gallery/"><Editable field="error404.gallery" text="进入艺术馆" single />　↗</a></p>
+  </section>
+</Layout>

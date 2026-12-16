@@ -1,0 +1,248 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Impression from '../components/Impression.astro';
+import TextReveal from '../components/TextReveal.astro';
+import TitlePrimary from '../components/TitlePrimary.astro';
+import TextHover from '../components/TextHover.astro';
+import Editable from '../components/Editable.astro';
+import Picture from '../components/Picture.astro';
+import Contact from '../components/Contact.astro';
+import Footer from '../components/Footer.astro';
+import { arrowSrc } from '../data/icons';
+import { archiveLinks, dispatchLinks, site } from '../data/site';
+import { pictureSrc, pictureNumber, type PictureKey } from '../data/pictures';
+import { fieldStyle } from '../data/edits';
+
+const { editing, edits } = Astro.locals;
+const heroSrc = pictureSrc('aboutHero', edits.pictures);
+const featured = Astro.locals.exhibition.find(art => heroSrc === art.preview);
+const Print = featured && !editing ? 'a' : 'div';
+const Banner = editing ? 'div' : 'button';
+const identities = ['HDC', 'LNU', 'TouHouClub'].map((name, i) => {
+  const value = edits.fields[`about.identity.${i}`];
+  return { text: value?.text ?? name, style: fieldStyle(value) };
+});
+
+const principles: { id: string; title: string; text: string[]; media: PictureKey }[] = [
+  {
+    id: 'torii', title: '初识东方', media: 'aboutPhilosophy1',
+    text: ['大家最初是怎么知道东方的呢？或许是因为某首曲子，或许是因为某个喜欢的角色。', '倒也不必急着弄明白幻想乡里发生过的所有事情，慢慢认识就好了。'],
+  },
+  {
+    id: 'fan', title: '听几首曲子', media: 'aboutPhilosophy2',
+    text: ['东方的曲子实在是太多了，何况还有那么多风格各异的同人改编。', '有时候听惯了某首曲子的改编版本，', '再回去听原曲，也会觉得相当有意思。'],
+  },
+  {
+    id: 'mansion', title: '看看画', media: 'aboutPhilosophy3',
+    text: ['即便是同一个角色，在不同画师的笔下也会有很不一样的面貌。', '我很喜欢看大家笔下各自的幻想乡，有些画甚至会让人忍不住去想象画面之外的故事。'],
+  },
+  {
+    id: 'newspaper', title: '写点自己的东西', media: 'aboutPhilosophy4',
+    text: ['偶尔也会有些想写下来的东西，', '关于某个人物，某个故事，', '或者只是读完一部作品之后的一点感想。', '至于写得好不好，倒不妨等写完以后再说。'],
+  },
+];
+
+const controls = [
+  { name: '层间距', min: 0, max: 0.3, step: 0.005, control: 'gap' },
+  { name: '后层不透明度', min: 0, max: 1, step: 0.01, control: 'backOpacity' },
+];
+---
+<Layout title={edits.fields['hero.aboutHero.title']?.text ?? '关于我们'} route="about" description={site.description}>
+  <section class="about-opening" data-print>
+    <Impression word={site.name} wordField="hero.aboutHero.subtitle" mark="ABOUT" markField="hero.aboutHero.mark" />
+    <div class="about-opening__copy">
+      <span class="about-folio" aria-hidden={!editing}><Editable field="about.opening.number" text="01" single /></span>
+      <p class="about-opening__name"><TextReveal field="hero.aboutHero.subtitle" text={site.name} /></p>
+      <h1><TextReveal field="hero.aboutHero.title" text="关于我们" /></h1>
+      <p class="about-opening__greeting"><Editable field="hero.aboutHero.description" text="你好，很高兴能在这里与你相识。" /></p>
+    </div>
+    <Print class="about-opening__print" href={editing ? undefined : featured?.href}>
+      <span class="about-opening__sphere" aria-hidden="true"></span>
+      <span class="about-opening__sheet">
+        <Picture name="aboutHero" class="c-hero__image" alt={featured ? edits.fields[featured.field + '.title']?.text ?? featured.title : '关于我们'} />
+      </span>
+      {featured && (
+        <span class="about-opening__credit" lang="ja">
+          <cite style="font-style:normal"><Editable field={featured.field + '.title'} text={featured.title} single />　／　<Editable field={featured.field + '.role'} text={featured.artist} single /></cite>
+          <span aria-hidden="true">↗</span>
+        </span>
+      )}
+    </Print>
+  </section>
+
+  <section class="p-about-introduction">
+    <div class="p-about-introduction__title">
+      <TitlePrimary field="about.introduction.title" text="LNU 东方社" />
+    </div>
+    <div class="p-about-introduction__description">
+      <p><Editable field="about.introduction.description" text="你或许刚刚接触东方 Project，又或许已经喜欢它很多年了。我们各自喜欢东方的理由大概也不尽相同，有人喜欢其中的人物与故事，有人喜欢音乐，有人则是从一幅同人画或一部偶然读到的作品开始，渐渐熟悉了幻想乡。" /></p>
+    </div>
+    <div class="p-about-introduction__layer">
+      {Astro.locals.editing && <Picture name="aboutLayer" class="edit-layer" />}
+      <div class="p-about-introduction__layer-contents">
+        <p class="p-about-introduction__layer-text">
+          <Editable field="about.layer.line1" text={site.name} /><br />
+          <Editable field="about.layer.line2" text={site.tagline} />
+        </p>
+        <div class="p-about-introduction__controls">
+          {
+            controls.map((item) => (
+              <label class="p-about-introduction__control">
+                <span class="name"><Editable field={`about.layer.${item.control}`} text={item.name} /></span>
+                <input class="range" type="range" min={item.min} max={item.max} step={item.step} data-layer-control={item.control} />
+              </label>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="p-about-philosophy">
+    <div class="p-about-philosophy__header">
+      <TitlePrimary field="about.philosophy.title" text="我们与东方" />
+      <p class="p-about-philosophy__introduction">
+        <Editable field="about.philosophy.description" text="我们希望这里能够成为一个让大家认识彼此的地方，聊聊自己喜欢的东西，也分享一些自己的创作。当然，你也完全可以什么都不做，偶尔来这里看看画，读几篇文章，听听别人对于东方的理解。喜欢一件事，本来就可以很简单。" />
+      </p>
+    </div>
+    <div class="p-about-philosophy__principles" data-identities={JSON.stringify(identities)}>
+      <div class="p-about-philosophy__images" aria-hidden="true">
+        {principles.map(() => <div class="p-about-philosophy__image" />)}
+      </div>
+      {
+        principles.map((principle, number) => (
+          <section class="p-about-philosophy__principle" id={principle.id}>
+            <h3 class="p-about-philosophy__heading">
+              <span class="p-about-philosophy__japanese">
+                <Editable field={`about.${principle.media}.japanese`} text={principle.title} />
+              </span>
+              <span class="p-about-philosophy__english u-font-display">
+                <Editable field={`about.${principle.media}.english`} text={String(number + 1).padStart(2, '0')} />
+              </span>
+            </h3>
+            <p class="p-about-philosophy__description">
+              {principle.text.map((text, index) => (
+                <Editable field={`about.${principle.media}.paragraph.${index}`} text={text} />
+              ))}
+            </p>
+            <div class="p-about-philosophy__principle-media" aria-hidden={!Astro.locals.editing}>
+              <Picture name={principle.media} class="p-about-philosophy__principle-poster" lazy />
+            </div>
+          </section>
+        ))
+      }
+      <div class="about-colophon">
+        {editing && (
+          <div class="about-identities">
+            {identities.map(({text}, i) => <Editable field={`about.identity.${i}`} text={text} single />)}
+          </div>
+        )}
+      </div>
+    </div>
+    <div class="p-about-philosophy__webgl" aria-hidden="true"></div>
+  </section>
+
+  <section class="p-about-why-web">
+    <div class="p-about-why-web__nuance">
+      {Astro.locals.editing ? (
+        <Picture name="aboutReel" class="p-about-why-web__nuance-media" />
+      ) : (
+        <video
+          class="p-about-why-web__nuance-media"
+          poster={pictureSrc('aboutReel', Astro.locals.edits.pictures)}
+          data-picture={pictureNumber('aboutReel')}
+          autoplay
+          muted
+          loop
+          playsinline
+          aria-hidden="true"></video>
+      )}
+      <div class="p-about-why-web__nuance-texts">
+        <p class="p-about-why-web__nuance-text">
+          <span class="p-about-why-web__nuance-dots" aria-hidden="true">
+            <span class="p-about-why-web__nuance-dot"></span>
+            <span class="p-about-why-web__nuance-dot"></span>
+            <span class="p-about-why-web__nuance-dot"></span>
+            <span class="p-about-why-web__nuance-dot"></span>
+          </span>
+          <a href="/gallery/"><Editable field="gallery.title" text={site.exhibition} /></a>
+          <span class="p-about-reel-credit"><Editable field="about.reel.line2" text="HDC · Pixiv" /></span>
+        </p>
+      </div>
+    </div>
+    <div class="p-about-why-web__title">
+      <TitlePrimary field="about.why.title" text="关于选画" />
+    </div>
+    <p class="p-about-why-web__description">
+      <Editable field="gallery.note" text={site.note} />
+    </p>
+  </section>
+
+  <section class="p-about-profile">
+    <div class="p-about-profile__title">
+      <span class="about-folio" aria-hidden={!editing}><Editable field="about.profile.number" text="02" single /></span>
+      <TitlePrimary field="about.profile.title" text="社团信息" />
+    </div>
+    <Banner class="p-about-profile__banner" type={editing ? undefined : 'button'}
+      popovertarget={editing ? undefined : 'club-illustration'} aria-label={editing ? undefined : '放大社团插画'}>
+      <Picture name="aboutPortrait" class="p-about-profile__portrait" alt="LNU 东方社插画" />
+      {editing && <Editable class="about-close" field="about.profile.close" text="关闭　×" single />}
+    </Banner>
+    {!editing && (
+      <div id="club-illustration" popover="auto" aria-label="LNU 东方社插画">
+        <button type="button" popovertarget="club-illustration" popovertargetaction="hide" aria-label="收起社团插画">
+          <Picture name="aboutPortrait" alt="LNU 东方社插画" />
+          <Editable class="about-close" field="about.profile.close" text="关闭　×" single />
+        </button>
+      </div>
+    )}
+    <dl class="p-about-profile__details">
+      <div class="p-about-profile__row">
+        <dt><Editable field="about.profile.name.label" text="社团" /></dt>
+        <dd><Editable field="about.profile.name.value" text="LNU 东方社" /></dd>
+      </div>
+      <div class="p-about-profile__row">
+        <dt><Editable field="about.profile.business.label" text="英文名" /></dt>
+        <dd><Editable field="about.profile.business.value" text={site.name} /></dd>
+      </div>
+      <div class="p-about-profile__row">
+        <dt><Editable field="about.profile.type.label" text="交流" /></dt>
+        <dd><a href="/contact/"><Editable field="about.profile.type.value" text="QQ 群" /> <Editable field="contact.group" text={site.group} single /></a></dd>
+      </div>
+      <div class="p-about-profile__row">
+        <dt><Editable field="about.profile.partner.label" text="个人主页" /></dt>
+        <dd class="p-about-profile__accounts">
+          {dispatchLinks.map((item, index) => (
+            <a class="p-about-profile__link" href={item.href} target="_blank" rel="noopener noreferrer">
+              <TextHover field={index === 0 ? 'about.profile.partner.value' : `links.dispatch.${index}`} text={item.label} />
+              <img class="c-external-arrow" src={arrowSrc} alt="" width="15" height="5" />
+            </a>
+          ))}
+        </dd>
+      </div>
+      <div class="p-about-profile__row">
+        <dt><Editable field="about.profile.career.label" text="索引" /></dt>
+        <dd class="p-about-profile__career">
+          {archiveLinks.map((item, index) => (
+            <a href={item.href}><TextHover field={`about.profile.career.${index}`} text={item.label} /></a>
+          ))}
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <Contact />
+  <Footer feature={{ href: '/service/', label: '书摘', picture: 'serviceHero', width: 310, height: 406 }} />
+</Layout>
+
+<style>
+  .about-identities {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    font: 600 clamp(15px, 1.25vw, 24px)/1.4 var(--font-ui);
+  }
+  .p-about-profile__banner :global(.about-close) { display: block; font-size: 14px; text-align: right; padding-top: 12px; }
+  #club-illustration :global(img) { height: auto; }
+</style>

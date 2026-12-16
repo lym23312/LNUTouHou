@@ -1,0 +1,23 @@
+---
+import Editable from './Editable.astro';
+import { fieldStyle } from '../data/edits';
+
+interface Props {
+  field: string;
+  text: string;
+}
+const { field } = Astro.props;
+const value = Astro.locals.edits.fields[field];
+const text = value?.text ?? Astro.props.text;
+const chars = [...text];
+---
+{Astro.locals.editing ? <Editable field={field} text={text} single /> : (
+<span class="c-text-hover" style={fieldStyle(value)}>
+  <span class="c-text-hover__label">{text}</span>
+  <span class="c-text-hover__chars" aria-hidden="true">{
+    chars.map((char, index) => (
+      <span class="char" style={`--char-index: ${index}`}><span class="glyph" data-char={char}>{char}</span></span>
+    ))
+  }</span>
+</span>
+)}

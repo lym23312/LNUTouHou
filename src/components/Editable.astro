@@ -1,0 +1,22 @@
+---
+import { fieldStyle } from '../data/edits';
+
+interface Props {
+  field: string;
+  text: string;
+  class?: string;
+  single?: boolean;
+  menu?: boolean;
+}
+const { field, text, class: className, single } = Astro.props;
+const { editing, edits } = Astro.locals;
+const value = (Astro.props.menu ? Astro.locals.menuFields : edits.fields)[field];
+const content = value?.text ?? text;
+const style = fieldStyle(value);
+---
+{editing ? (
+  <span class={className} style={style} data-edit={field} data-single={single || undefined}
+    contenteditable="plaintext-only" role="textbox" spellcheck="false">{content}</span>
+) : className || style ? (
+  <span class={className} style={style}>{content}</span>
+) : content}

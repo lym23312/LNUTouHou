@@ -1,0 +1,75 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Editable from '../components/Editable.astro';
+import Picture from '../components/Picture.astro';
+import TextHover from '../components/TextHover.astro';
+import TextReveal from '../components/TextReveal.astro';
+import { arrowSrc } from '../data/icons';
+import { dispatchLinks, site } from '../data/site';
+
+const { editing, edits: { fields } } = Astro.locals;
+const Control = editing ? 'div' : 'button';
+const group = fields['contact.group']?.text ?? site.group;
+const brand = 'QQ';
+const welcome = '欢迎你的到来';
+---
+<Layout title={fields['contact.title']?.text ?? '加入我们'} route="contact" description={fields['contact.description']?.text ?? site.invite}>
+  <section class="p-join" aria-labelledby="join-title">
+    <div class="p-join__welcome">
+      <p class="p-join__name"><Editable field="about.profile.business.value" text={site.name} single /></p>
+      <h1 id="join-title"><TextReveal field="contact.title" text="加入我们" /></h1>
+      <p class="p-join__invite"><Editable field="contact.description" text={site.invite} /></p>
+    </div>
+
+    <div class="p-join__channel">
+      <button class="p-join__greeting" type="button" data-qq-greeting
+        aria-label={fields['contact.groupLabel']?.text ?? brand} aria-pressed="false">
+        <canvas aria-hidden="true"></canvas>
+      </button>
+      <div class="p-join__label" data-qq-source aria-hidden={editing ? undefined : 'true'}>
+        <span class="p-join__brand">
+          <Picture name="qqLogo" />
+          <span data-qq-brand><Editable field="contact.groupLabel" text={brand} single /></span>
+        </span>
+        <span data-qq-welcome><Editable field="contact.welcome" text={welcome} single /></span>
+      </div>
+      <Control class="p-join__number" type={editing ? undefined : 'button'} data-group-copy
+        aria-label={editing ? undefined : `复制 QQ 群号 ${group}`}>
+        <span data-group-number><Editable field="contact.group" text={site.group} single /></span>
+        <svg class="p-join__action" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <g><rect x="8" y="8" width="13" height="13" rx="2" /><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1" /></g>
+          <path d="m4 12 5 5L20 6" />
+        </svg>
+      </Control>
+      <p class:list={['p-join__notice', { 'p-join__examples': editing }]} role="status">
+        <span data-copy-success hidden={!editing}><Editable field="contact.copied" text="群号已复制" single /></span>
+        <span data-copy-failure hidden={!editing}><Editable field="contact.copyFailed" text="请手动复制选中的群号" single /></span>
+      </p>
+    </div>
+
+    <nav class="p-join__links" aria-label="主页与个人链接">
+      <a class="p-join__home" href="/">
+        <img src={arrowSrc} alt="" width="15" height="5" />
+        <TextHover field="contact.home" text="返回首页" />
+      </a>
+      {dispatchLinks.map((entry, index) => (
+        <a href={entry.href} target="_blank" rel="noopener noreferrer">
+          <TextHover field={`links.dispatch.${index}`} text={entry.label} />
+          <img class="c-external-arrow" src={arrowSrc} alt="" width="15" height="5" />
+        </a>
+      ))}
+    </nav>
+  </section>
+</Layout>
+
+<style>
+  .p-join__examples {
+    display: flex;
+    position: static;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+  }
+</style>

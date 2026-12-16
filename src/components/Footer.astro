@@ -1,0 +1,72 @@
+---
+import Editable from './Editable.astro';
+import TextHover from './TextHover.astro';
+import Picture from './Picture.astro';
+import { arrowSrc } from '../data/icons';
+import { navigation, dispatchLinks, archiveLinks, site } from '../data/site';
+import type { PictureKey } from '../data/pictures';
+
+interface Props {
+  feature: { href: string; label: string; picture: PictureKey; width: number; height: number };
+}
+const { feature } = Astro.props;
+---
+<footer class="l-footer" data-feature="on">
+  <a class="l-footer__feature" href={feature.href}>
+    <Picture name={feature.picture} class="l-footer__image" width={feature.width} height={feature.height} />
+    <span class="l-footer__caption">
+      <span class="l-footer__label u-font-display"><TextHover field={`nav.${feature.href.slice(1, -1)}`} text={feature.label} /></span>
+      <img class="l-footer__arrow" src={arrowSrc} alt="" width="15" height="5" />
+    </span>
+  </a>
+  <div class="l-footer__bottom">
+    <nav class="l-footer__navigation" aria-label="页脚导航">
+      <p class="l-footer__heading u-font-display"><Editable field="heading.navigation" text="(Navigation)" /></p>
+      <ul class="l-footer__nav-links" lang="zh-Hant">
+        {
+          navigation.map((item) => (
+            <li class={item.contact ? 'l-footer__press' : undefined}>
+              <a href={item.href}><TextHover field={`nav.${item.href.slice(1, -1)}`} text={item.label} /></a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <div class="l-footer__dispatch">
+      <p class="l-footer__heading u-font-display"><Editable field="heading.dispatch" text="(HDC)" /></p>
+      <ul class="l-footer__links">
+        {
+          dispatchLinks.map((item, index) => (
+            <li>
+              <a href={item.href} target="_blank" rel="noopener noreferrer">
+                <TextHover field={`links.dispatch.${index}`} text={item.label} />
+                <img class="c-external-arrow" src={arrowSrc} alt="" width="15" height="5" />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div class="l-footer__awards">
+      <p class="l-footer__heading u-font-display"><Editable field="heading.archive" text="(Index)" /></p>
+      <ul class="l-footer__links">
+        {
+          archiveLinks.map((item, index) => (
+            <li>
+              <a href={item.href}>
+                <TextHover field={`links.archive.${index}`} text={item.label} />
+                <img class="c-external-arrow" src={arrowSrc} alt="" width="15" height="5" />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div class="l-footer__legal">
+      <a class="l-footer__privacy" href="/contact/">
+        <Editable field="contact.groupPrefix" text="QQ群" single /> <Editable field="contact.group" text={site.group} single />
+      </a>
+      <small class="l-footer__copyright"><Editable field="footer.copyright" text={`© ${site.year} ${site.name}`} /></small>
+    </div>
+  </div>
+</footer>

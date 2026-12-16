@@ -1,0 +1,24 @@
+---
+import { chapterArt, columns, rows } from '../data/chapter-art';
+
+interface Props { slug:string }
+const { subject, cells, tone } = chapterArt(Astro.props.slug);
+const layers = [0,1,2].map(ink => cells.flatMap((line,y) => {
+  const x:number[] = [];
+  let glyphs = '';
+  line.forEach((char,i) => {
+    if (char !== ' ' && tone[y][i] === ink) {
+      x.push(i*6+3);
+      glyphs += char;
+    }
+  });
+  return glyphs ? [{x:x.join(' '), y:y*9+7, glyphs}] : [];
+}));
+---
+<svg class="chapter-art" data-subject={subject} viewBox={`0 0 ${columns*6} ${rows*9}`} aria-hidden="true" focusable="false">
+  {layers.map((lines,i) => (
+    <g opacity={[.33,.66,1][i]}>
+      {lines.map(row => <text x={row.x} y={row.y}>{row.glyphs}</text>)}
+    </g>
+  ))}
+</svg>

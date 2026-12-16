@@ -1,0 +1,71 @@
+---
+import css from '../styles/editor.css?inline';
+import essays from '../data/essays.json';
+
+interface Props { route: string }
+const pages = [
+  ['index', '首页', '/'], ['about', '关于我们', '/about/'], ['gallery', '艺术馆', '/gallery/'],
+  ['works', '画展目录', '/works/'], ['press', '作品出处', '/press/'], ['book', '书架', '/book/'],
+  ['service', '书摘', '/service/'], ['game', '小游戏', '/game/'], ['contact', '加入我们', '/contact/'],
+  ['404', '404', '/404/'],
+];
+const { edits } = Astro.locals;
+---
+<style is:inline set:html={css} />
+<aside id="edit-tools" lang="zh-CN" aria-label="页面编辑器" data-page={Astro.locals.editPath}
+  data-fields={JSON.stringify(Astro.url.searchParams.has('menu') ? Astro.locals.menuFields : edits.fields)}>
+  <div class="edit-main">
+    <strong>编辑模式</strong>
+    <select id="edit-page" aria-label="切换页面">
+      {pages.map(([id, title, path]) => <option value={path} selected={Astro.props.route === id && (id !== 'book' || Astro.url.pathname === path)}>{title}</option>)}
+      <option value="menu">手机菜单</option>
+      <optgroup label="Aya 杂感记录">
+        {essays.map(({ slug, title }) => (
+          <option value={`/book/${slug}/`} selected={Astro.url.pathname === `/book/${slug}/`}>
+            {edits.fields[`book.${slug}.title`]?.text ?? title}
+          </option>
+        ))}
+      </optgroup>
+    </select>
+    <span id="edit-status" role="status">已保存</span>
+    <button id="edit-restore" type="button" title="仅恢复当前页的初始模板">恢复</button>
+    <button id="edit-preview" type="button">预览</button>
+  </div>
+  <div class="edit-options">
+    <input id="edit-text" aria-label="修改文字" type="text" autocomplete="off" spellcheck="false" hidden />
+    <div id="edit-format" hidden>
+      <button type="button" id="edit-font-button" popovertarget="edit-font-panel" aria-label="选择字体">
+        <span>默认字体</span>
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.3" />
+        </svg>
+      </button>
+      <div id="edit-font-panel" popover="auto">
+        <div class="edit-font-search">
+          <input type="search" id="edit-font-query" aria-label="搜索字体" placeholder="搜索字体" autocomplete="off" spellcheck="false" />
+          <button id="edit-font-refresh" type="button" aria-label="重新读取本机字体" title="重新读取本机字体">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true">
+              <path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6" />
+            </svg>
+          </button>
+        </div>
+        <select id="edit-font" size="10" aria-label="字体"></select>
+        <p id="edit-font-status" role="status" hidden></p>
+      </div>
+      <div class="edit-size">
+        <button id="edit-smaller" type="button" aria-label="缩小字号">−</button>
+        <label><input id="edit-scale" type="number" min="50" max="300" aria-label="字号百分比" />%</label>
+        <button id="edit-larger" type="button" aria-label="放大字号">+</button>
+      </div>
+      <div class="edit-ink">
+        <input id="edit-color" type="color" aria-label="文字颜色" />
+        <input id="edit-hex" aria-label="十六进制颜色" maxlength="7" spellcheck="false" />
+      </div>
+      <button type="button" id="edit-reset">重置样式</button>
+    </div>
+  </div>
+  <div id="edit-error" role="alert" hidden>
+    <span></span><button type="button">重新保存</button>
+  </div>
+  <input type="file" id="edit-file" accept="image/jpeg,image/png,image/gif,image/webp,image/avif" hidden />
+</aside>

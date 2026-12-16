@@ -1,0 +1,29 @@
+---
+import TextReveal from './TextReveal.astro';
+import Editable from './Editable.astro';
+import Picture from './Picture.astro';
+import type { PictureKey } from '../data/pictures';
+
+interface Props {
+  title: string;
+  subtitle: string;
+  description: string;
+  picture: PictureKey;
+  width: number;
+  height: number;
+  titleField?: string;
+  subtitleField?: string;
+  descriptionField?: string;
+}
+const { title, subtitle, description, picture, width, height } = Astro.props;
+---
+<section class="c-hero">
+  <div class="c-hero__contents">
+    <div class="c-hero__titles u-font-display">
+      <h1 class="c-hero__title"><TextReveal field={Astro.props.titleField ?? `hero.${picture}.title`} text={title} /></h1>
+      <p class="c-hero__subtitle"><TextReveal field={Astro.props.subtitleField ?? `hero.${picture}.subtitle`} text={subtitle} /></p>
+    </div>
+    <p class="c-hero__description"><Editable field={Astro.props.descriptionField ?? `hero.${picture}.description`} text={description} /></p>
+  </div>
+  <Picture name={picture} class="c-hero__image" width={width} height={height} />
+</section>

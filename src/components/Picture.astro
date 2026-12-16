@@ -1,0 +1,22 @@
+---
+import { pictures, pictureSrc, type PictureKey } from '../data/pictures';
+
+interface Props {
+  name: PictureKey;
+  class?: string;
+  alt?: string;
+  width?: number;
+  height?: number;
+  lazy?: boolean;
+}
+const { name, class: className, alt = '', width, height, lazy = false } = Astro.props;
+const picture = pictures[name];
+const src = pictureSrc(name, Astro.locals.edits.pictures);
+---
+{
+  lazy && !Astro.locals.editing ? (
+    <img class={className} data-src={src} alt={alt} width={width ?? picture.w} height={height ?? picture.h} data-picture={picture.n} />
+  ) : (
+    <img class={className} src={src} alt={alt} width={width ?? picture.w} height={height ?? picture.h} decoding="async" data-picture={picture.n} />
+  )
+}

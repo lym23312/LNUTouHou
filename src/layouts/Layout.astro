@@ -1,0 +1,68 @@
+---
+import '@fontsource/noto-serif-jp/japanese-400.css';
+import '@fontsource-variable/noto-sans-sc';
+import '@fontsource/arimo/latin-700.css';
+import '@fontsource/cousine/latin-400.css';
+import '@fontsource/cousine/latin-700.css';
+import '@fontsource/tinos/latin-400.css';
+import { legacyStyles } from '../../dev/editor.mjs';
+import '../styles/base.css';
+import '../styles/layout.css';
+import '../styles/components.css';
+import '../styles/pages.css';
+import '../styles/club.css';
+import '../styles/contact.css';
+import '../styles/principles.css';
+import '../styles/gallery.css';
+import '../styles/book.css';
+import '../styles/print.css';
+import Grid from '../components/Grid.astro';
+import Header from '../components/Header.astro';
+import Menu from '../components/Menu.astro';
+import Editor from '../components/Editor.astro';
+import { site, pageTitle } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  route: string;
+  homeIntro?: boolean;
+}
+const { title, description = site.description, route, homeIntro = false } = Astro.props;
+const fullTitle = pageTitle(title);
+const { editing, edits } = Astro.locals;
+---
+<!doctype html>
+<html lang="zh-CN" data-editing={editing || undefined}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=5" />
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:site_name" content={site.name} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/inter-tight-latin-500.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/tenor-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <title>{fullTitle}</title>
+    {import.meta.env.DEV && legacyStyles && <style is:inline set:html={legacyStyles} />}
+  </head>
+  <body class="l-body">
+    <Grid />
+    <Header />
+    <Menu />
+    <div id="swup" class="l-container lenis" data-swup-route={route} data-transition="fade"
+      data-pictures={Object.keys(edits.pictures).length ? JSON.stringify(edits.pictures) : undefined}>
+      <main class="l-main" data-lenis="main">
+        {homeIntro && !editing && <script is:inline>document.documentElement.setAttribute('data-home-intro', '');</script>}
+        <slot />
+      </main>
+    </div>
+    {import.meta.env.DEV && editing && <Editor route={route} />}
+    <script>
+      import '../scripts/main';
+    </script>
+  </body>
+</html>

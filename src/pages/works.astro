@@ -1,0 +1,115 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Hero from '../components/Hero.astro';
+import Editable from '../components/Editable.astro';
+import Picture from '../components/Picture.astro';
+import Contact from '../components/Contact.astro';
+import Footer from '../components/Footer.astro';
+import { additionalCovers } from '../data/works';
+import { exhibitionAreas } from '../scripts/webgl/museum-plan';
+import { arrowSrc } from '../data/icons';
+import { site } from '../data/site';
+import '../styles/collection.css';
+
+const { edits, editing } = Astro.locals;
+const artworks = Astro.locals.exhibition;
+const wings = exhibitionAreas.map(({first}, i) =>
+  artworks.slice(first,exhibitionAreas[i+1]?.first));
+const frequencies = new Map<string, number>();
+for (const art of artworks) {
+  for (const tag of art.tags) frequencies.set(tag, (frequencies.get(tag) ?? 0) + 1);
+}
+const tags = [...frequencies].sort(([a, n], [b, m]) => m - n || a.localeCompare(b, 'zh-CN'));
+const number = (n: number) => String(n).padStart(2, '0');
+---
+<Layout title="画展目录" route="works" description={edits.fields['gallery.note']?.text ?? site.note}>
+  <Hero title={site.exhibition} titleField="gallery.title" subtitle="HDC · Collection"
+    description={site.note} descriptionField="gallery.note" picture="worksHero" width={465} height={609} />
+  {!editing && <canvas class="p-works-list-canvas" aria-hidden="true"></canvas>}
+  <section class="collection" aria-label="画展目录">
+    <div class="collection-tools" role="search" aria-label="筛选画作">
+      <label class="collection-search">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+        </svg>
+        <input type="search" aria-label="搜索画作" placeholder="画题、画师、标签或 PID" autocomplete="off" />
+      </label>
+      <label class="collection-filter">
+        <select aria-label="按标签筛选" name="tag">
+          <option value="">全部标签</option>
+          {tags.map(([tag, count]) => <option value={tag}>{tag}　{count}</option>)}
+        </select>
+      </label>
+      <label class="collection-filter">
+        <select aria-label="按展区筛选" name="wing">
+          <option value="">全部展区</option>
+          {wings.map((_, i) => <option value={i + 1} data-mirror={`gallery.residence.${i}`}>{edits.fields['gallery.residence.'+i]?.text ?? exhibitionAreas[i].label}</option>)}
+        </select>
+      </label>
+      <output aria-live="polite">{artworks.length} 件</output>
+      <button type="button" data-clear aria-label="清除筛选" title="清除筛选" disabled>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="m5 5 14 14M5 19 19 5"/>
+        </svg>
+      </button>
+    </div>
+    <p class="collection-empty" hidden>没有匹配的画作</p>
+    {wings.map((wing, index) => (
+      <section class="collection-wing" data-wing={index + 1}>
+        <h2><span>{number(index + 1)}</span><Editable field={`gallery.residence.${index}`} text={exhibitionAreas[index].label} single /></h2>
+        <ol class="p-works-list art-index">
+          {wing.map((work, i) => {
+            const slot = exhibitionAreas[index].first+i+1;
+            const cover = edits.pictures[slot] ?? work.preview;
+            const Artist = work.url ? 'a' : 'span';
+            return (
+              <li class="p-works-list__item" data-art-id={work.source === 'pixiv' ? work.pixivId ?? work.id : ''}
+                data-original-tags={work.source === 'pixiv' ? work.originalTags?.join(' ') : undefined}>
+                <a class="p-works-list__link" href={work.href} aria-label={work.title}>
+                  <img class="art-index-cover" src={cover} data-picture={editing ? slot : undefined} alt={work.title}
+                    width={work.width} height={work.height} loading="lazy" decoding="async" />
+                  {work.pageCount && work.pageCount > 1 && <span class="collection-pages">{work.pageCount} 张</span>}
+                </a>
+                <div class="collection-credit">
+                  <span class="p-works-list__number">
+                    <Editable field={work.field + '.number'} text={number(slot)} single />
+                  </span>
+                  <div class="p-works-list__contents">
+                    <h3 class="p-works-list__title">
+                      <a href={work.href}>
+                        <Editable field={work.field + '.title'} text={work.title} single />
+                      </a>
+                    </h3>
+                    <Artist class="p-works-list__role" href={work.url || undefined}
+                      target={work.url ? '_blank' : undefined} rel={work.url ? 'noopener noreferrer' : undefined}>
+                      <Editable field={work.field + '.role'} text={work.artist} single />
+                      {work.url && <img class="c-external-arrow" src={arrowSrc} alt="" width="15" height="5" />}
+                    </Artist>
+                  </div>
+                  {work.tags.length > 0 && (
+                    <details class="collection-tags">
+                      <summary aria-label={work.title + ' 的标签'}>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5">
+                          <path d="M3 3h9l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1.5"/>
+                        </svg>
+                      </summary>
+                      <div>{work.tags.map(tag => <button type="button" data-tag={tag}>{tag}</button>)}</div>
+                    </details>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    ))}
+  </section>
+  {editing && (
+    <details class="edit-gallery">
+      <summary>预留封面</summary>
+      <div class="edit-gallery-row">{additionalCovers.map(name => <Picture name={name} />)}</div>
+    </details>
+  )}
+  <Contact />
+  <Footer feature={{ href: '/press/', label: '作品出处', picture: 'pressHero', width: 310, height: 406 }} />
+</Layout>

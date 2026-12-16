@@ -1,0 +1,14 @@
+---
+import Editable from './Editable.astro';
+import { fieldStyle } from '../data/edits';
+interface Props { word: string; mark: string; wordField?: string; markField?: string; mirrorWord?: boolean }
+const { word, mark, wordField, markField, mirrorWord } = Astro.props;
+const reflected = wordField && mirrorWord && Astro.locals.editing;
+const value = wordField ? Astro.locals.edits.fields[wordField] : undefined;
+---
+<div class="impression" aria-hidden={Astro.locals.editing ? undefined : 'true'}>
+  <span class="impression-deep">{reflected
+    ? <span data-mirror={wordField} style={fieldStyle(value)} aria-hidden="true">{value?.text ?? word}</span>
+    : wordField ? <Editable field={wordField} text={word} single /> : word}</span>
+  <span class="impression-mark">{markField ? <Editable field={markField} text={mark} single /> : mark}</span>
+</div>

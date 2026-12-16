@@ -1,0 +1,53 @@
+---
+import Editable from './Editable.astro';
+import Picture from './Picture.astro';
+import TextHover from './TextHover.astro';
+import { navigation } from '../data/site';
+
+const wordmark = 'LNU 東方社';
+const dots = [0, 1, 2, 3];
+const menuDots = [
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+];
+const MenuControl = Astro.locals.editing ? 'div' : 'button';
+---
+<header class="l-header">
+  <a class="l-header__logo" href="/" aria-label={`${Astro.locals.edits.fields['header.name']?.text ?? wordmark} 首页`}>
+    <Picture name="siteLogo" />
+    <span lang="zh-Hant"><Editable field="header.name" text={wordmark} single /></span>
+  </a>
+  {import.meta.env.DEV && !Astro.locals.editing && (
+    <a data-no-swup data-edit-page href="?edit=1" style="margin:0 auto 0 14px;background:#f4f5f2;color:#151916;border-radius:7px;padding:7px 10px;font:500 12px/1.2 system-ui;white-space:nowrap;box-shadow:0 3px 16px #0003;">编辑页面</a>
+  )}
+  <nav class="l-header__nav" aria-label="主导航">
+    <ul class="l-header__links" lang="zh-Hant">
+      {
+        navigation.map((item) => (
+          <li class={item.contact ? 'l-header__contact' : undefined}>
+            <a href={item.href}>
+              <TextHover field={`nav.${item.href.slice(1, -1)}`} text={item.label} />
+              <span class="l-header__current" aria-hidden="true">
+                {dots.map((i) => (
+                  <span class="l-header__current-dot" style={`--dot-index: ${i}`} />
+                ))}
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+  <MenuControl class="l-header__menu" type={Astro.locals.editing ? undefined : 'button'} aria-controls="mobile-menu" aria-expanded="false">
+    <span class="l-header__dots" aria-hidden="true">
+      {menuDots.map(([x, y]) => <span class="l-header__dot" style={`--dot-x: ${x}; --dot-y: ${y}`} />)}
+    </span>
+    <span class="l-header__menu-texts" aria-hidden={!Astro.locals.editing}>
+      <span class="l-header__menu-text" data-label="menu"><Editable menu field="menu.open" text="Menu" single /></span>
+      <span class="l-header__menu-text" data-label="close"><Editable menu field="menu.close" text="Close" single /></span>
+    </span>
+    <span class="l-header__menu-label u-sr">{Astro.locals.menuFields['menu.open']?.text ?? 'Menu'}</span>
+  </MenuControl>
+</header>

@@ -1,0 +1,107 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Editable from '../components/Editable.astro';
+import { site } from '../data/site';
+import HousePlan from '../components/HousePlan.astro';
+import Picture from '../components/Picture.astro';
+import CollectionEditor from '../components/CollectionEditor.astro';
+import { pictureNumber } from '../data/pictures';
+
+const { editing, edits } = Astro.locals;
+const title = edits.fields['gallery.title']?.text ?? site.exhibition;
+const works = Astro.locals.exhibition;
+const coverSlot = pictureNumber('bookCover');
+const bookTitle = edits.fields['book.title']?.text ?? 'Aya 杂感记录';
+const records = editing ? works : works.map(({ id, title, artist, src, preview, url, width, height, tags, pages }) =>
+  ({ id, title, artist, src, preview, url, width, height, tags, pages }));
+---
+<Layout title={title} route="gallery" description={edits.fields['gallery.note']?.text ?? site.note}>
+  <section class="art-room" data-lenis-prevent aria-label={title}>
+    <script is:inline type="application/json" id="gallery-collection" set:html={JSON.stringify(records).replaceAll('<','\\u003c')} />
+    <div class="art-label">
+      <h1><Editable field="gallery.title" text={site.exhibition} single /></h1>
+      <details class="art-note">
+        <summary><Editable field="gallery.note.label" text="选画手记" single /></summary>
+        <div>
+          <p><Editable field="gallery.note" text={site.note} /></p>
+          <span><Editable field="gallery.curator" text="HDC" single /></span>
+        </div>
+      </details>
+      <button class="museum-tour" type="button" data-explore aria-pressed="false" hidden>
+        <span><Editable field="gallery.explore" text="自由漫游" single /></span>
+        <span><Editable field="gallery.return" text="回到画前" single /></span>
+      </button>
+      <a href="/works/"><Editable field="gallery.index" text="画展目录" single /> <span aria-hidden="true">↗</span></a>
+    </div>
+    <HousePlan />
+    <div class="memo-source" hidden><Picture name="momijiNote" alt="椛的便签" /></div>
+    <img hidden data-journal-cover data-picture={coverSlot} src={edits.pictures[coverSlot] ?? '/images/preview/aya.webp'} alt={`《${bookTitle}》书封`} />
+    {!editing && <a class="journal-link" href="/book/" data-journal-link>《{bookTitle}》目录</a>}
+    <div class="art-stage">
+      <canvas class="museum-space" tabindex="0" aria-label="山中旧宅艺术馆。拖动环视，WASD 移动，方向键切换画作，回车细看。"></canvas>
+      <button type="button" class="art-flat" aria-label="细看画作">
+        <img src={works[0].preview} alt={works[0].title} draggable="false" />
+      </button>
+    </div>
+    <button type="button" class="paper-back" data-close-paper aria-label="回到书桌">×</button>
+    <div class="museum-stick" data-stick aria-hidden="true"><i></i></div>
+    <div class="art-base">
+      <div class="art-signature" lang="ja" aria-live="polite" aria-atomic="true">
+        {works.map((art,i)=>(
+          <div data-caption hidden>
+            <button type="button" class="art-title" data-inspect><Editable field={art.field + '.title'} text={art.title} single /></button>
+            <a class="art-credit" target="_blank" rel="noopener noreferrer" href={art.url || undefined}><Editable field={art.field + '.role'} text={art.artist} single /></a>
+          </div>
+        ))}
+      </div>
+      <div class="art-rail" aria-label="选择画作">
+        {works.map((art, i) => (
+          <button type="button" aria-label={`第 ${i+1} 幅 · ${art.title}`}>
+            <img src={art.preview} data-original={art.src} data-width={art.width} data-height={art.height}
+              data-edit-art={editing ? art.id : undefined} alt="" draggable="false" />
+          </button>
+        ))}
+      </div>
+      <div class="art-arrows">
+        <span class="art-number">
+          {works.map((art,i) => <b hidden><Editable field={art.field + '.number'} text={String(i+1).padStart(2,'0')} single /></b>)}
+          <Editable field="gallery.total" text={`/ ${String(works.length).padStart(2, '0')}`} single />
+        </span>
+        <button type="button" data-delta="-1" aria-label="上一幅">←</button>
+        <button type="button" data-delta="1" aria-label="下一幅">→</button>
+      </div>
+    </div>
+    <dialog class="art-detail" aria-label="原作细览" data-lenis-prevent>
+      <div class="art-detail-scroll">
+        <a class="art-detail-picture" href={works[0].url || undefined} target="_blank" rel="noopener noreferrer">
+          <img alt="" draggable="false" />
+        </a>
+      </div>
+      <div class="art-detail-footer">
+        <div class="art-record">
+          {works.map((art,i)=>(
+            <a class="art-detail-credit" href={art.url || undefined} target="_blank" rel="noopener noreferrer" lang="ja" hidden={i!==0}>
+              <strong><Editable field={art.field + '.title'} text={art.title} single /></strong>
+              <span><Editable field={art.field + '.role'} text={art.artist} single /></span>
+            </a>
+          ))}
+          <nav class="art-tags" aria-label="作品标签" data-lenis-prevent></nav>
+        </div>
+        <div class="art-detail-tools">
+          <div class="art-pages" hidden>
+            <button type="button" aria-label="上一张" data-page-step="-1">←</button>
+            <span aria-live="polite"></span>
+            <button type="button" aria-label="下一张" data-page-step="1">→</button>
+          </div>
+          <button type="button" data-zoom aria-pressed="false">
+            <span><Editable field="gallery.zoom" text="放大" single /></span>
+            <span><Editable field="gallery.fit" text="适应窗口" single /></span>
+          </button>
+          <button type="button" data-leave autofocus aria-label="关闭">×</button>
+        </div>
+      </div>
+    </dialog>
+    <noscript><a href="/works/">画展目录</a></noscript>
+  </section>
+  {editing && <CollectionEditor />}
+</Layout>

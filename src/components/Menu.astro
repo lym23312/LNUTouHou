@@ -1,0 +1,69 @@
+---
+import Editable from './Editable.astro';
+import Grid from './Grid.astro';
+import { navigation, dispatchLinks, archiveLinks, site } from '../data/site';
+import { arrowSrc } from '../data/icons';
+
+const dots = [0, 1, 2, 3];
+---
+<div class="l-menu" id="mobile-menu" data-lenis-prevent>
+  <Grid />
+  <div class="l-menu__inner">
+    <div class="l-menu__content">
+      <div class="l-menu__groups">
+        <nav class="l-menu__group" aria-label="主导航">
+          <p class="l-menu__heading u-font-display"><Editable menu single field="heading.navigation" text="(Navigation)" /></p>
+          <ul class="l-menu__navigation" lang="zh-Hant">
+            {
+              navigation.map((item) => (
+                <li class={item.contact ? 'l-menu__press' : undefined}>
+                  <a href={item.href}>
+                    <span class="l-menu__text"><Editable menu single field={`nav.${item.href.slice(1, -1)}`} text={item.label} /></span>
+                    <span class="l-menu__current" aria-hidden="true">
+                      {dots.map(() => (
+                        <span class="l-menu__current-dot" />
+                      ))}
+                    </span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <div class="l-menu__group">
+          <p class="l-menu__heading u-font-display"><Editable menu single field="heading.dispatch" text="(HDC)" /></p>
+          <ul class="l-menu__links">
+            {
+              dispatchLinks.map((item, index) => (
+                <li>
+                  <a href={item.href} target="_blank" rel="noopener noreferrer">
+                    <Editable menu single field={`links.dispatch.${index}`} text={item.label} />
+                    <img class="c-external-arrow" src={arrowSrc} alt="" width="15" height="5" />
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        <div class="l-menu__group">
+          <p class="l-menu__heading u-font-display"><Editable menu single field="heading.archive" text="(Index)" /></p>
+          <ul class="l-menu__links">
+            {
+              archiveLinks.map((item, index) => (
+                <li>
+                  <a href={item.href}>
+                    <Editable menu single field={`links.archive.${index}`} text={item.label} />
+                    <img class="c-external-arrow" src={arrowSrc} alt="" width="15" height="5" />
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+      <a class="l-menu__privacy" href="/contact/">
+        <Editable menu field="contact.groupPrefix" text="QQ群" single /> <Editable menu field="contact.group" text={site.group} single />
+      </a>
+    </div>
+  </div>
+</div>

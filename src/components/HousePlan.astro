@@ -1,0 +1,100 @@
+---
+import Editable from './Editable.astro';
+import { rooms } from '../scripts/webgl/museum-plan';
+const roomName=(i:number)=>Astro.locals.edits.fields['gallery.residence.'+i]?.text ?? rooms[i].label;
+const stops=[6,0,4,2,9,10,11,3,7,8,1,5,12,13,14,15];
+const locations=[
+  [341,148],[407,308],[166,142],[50,190],[404,196],
+  [292,340],[270,96],[47,142],[49,46],[143,104],[111,155],[196,174],
+  [243,27],[170,-23],[100,-103],[39,-63],
+];
+---
+<nav class="museum-areas" aria-label="馆内导览">
+  <button data-guide type="button" aria-controls="house-plan" aria-expanded="false">
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+      <path d="M2 7h5V2h11v16H2zM7 7v6m0 3v2m0-9h5m3 0h3M12 2v4"/>
+    </svg>
+    <Editable field="gallery.plan" text="宅邸导览" single />
+  </button>
+  <button data-spring type="button"><Editable field="gallery.residence.8" text={rooms[8].label} single /></button>
+</nav>
+<dialog id="house-plan" aria-label="宅邸导览" data-lenis-prevent>
+  <header>
+    <Editable field="gallery.plan" text="宅邸导览" single />
+    <button type="button" data-close-plan aria-label="关闭导览" autofocus>×</button>
+  </header>
+  <div class="plan-body">
+    <svg class="plan-drawing" viewBox="0 -153 462 533" role="group" aria-label="山居平面图">
+      <g fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round">
+        <path d="M232 99H93V8H8v207h224v22h218V75H232v7M8 99h29m25 0h31v75m0 21v20M8 165h38m19 0h28M232 99v38m0 39v39"/>
+        <path d="M53-81l77-51 10 14-77 51zM58-79l72-48m-68 55 73-48"/>
+        <path opacity=".7" d="M11-21q8-32 42-60m-24 60q7-24 34-46m67-65 28-5 29 39 10 41 54 3 42 18 87 12 29 43-36 35-143 6-19 31h-84l-13-50 23-65 9-56-6-28"/>
+        <path stroke-dasharray="3 4" d="M232 91h-21l7-47q17-19 29-17t85-13M242 27q-68 11-73-49t-34-100"/>
+        <g opacity=".52"><path d="M128 65q-9-45 17-72m51-39q83 5 118 22t64 7M20-34l12 5m-8-14 12 5m-7-14 12 5"/>
+          {[[178,46],[211,-17],[273,42],[308,1],[356,39],[376,8],[274,-13],[321,29]].map(([x,y])=><circle cx={x} cy={y} r="12"/>)}
+        </g>
+        <path d="M232 272h218v89H232v-42h151v-47zM335 319v16m0 13v13"/>
+        <g stroke-width=".8" opacity=".52">
+          <path d="M15 17q27-8 49-2t16 37Q76 74 46 69T15 43zM24 23q26-8 43-1t4 33Q36 68 24 41z"/>
+          <path d="M22 111v42h-8v-42zm0 16h-7m7 14h-7m54 31H42v-5M84 194v16H52m-42-6h25"/>
+          <path d="M147 108h39v15h-39zm12 17v7h9v-7zm-55 16v29h-6v-29zm22 63v-6h76v6"/>
+          <path d="M295 144h32v17h-32zM292 167v9h37v-9zm74 30h38v11h-38zm-2 25h73v-27h7v34h-80zM249 85v24h-9V85z"/>
+          <path d="M292 103h88v20h-88zm0 173h88v18h-88zm-49 54h37v23h-37zm63 22h21v6h-21zm106-5v8h33v-8z"/>
+          {Array.from({length:21},(_,k)=><path d={`M${296+k*4} 103v20m0 153v18`} />)}
+          <path d="M230 244h220M231 367h219" stroke-dasharray="2 4"/>
+        </g>
+      </g>
+      <g class="plan-level" fill="currentColor"><text x="400" y="62">1F</text><text x="166" y="347">2F</text></g>
+      {locations.map(([x,y],i)=>(
+        <g data-plan-pin={i} transform={`translate(${x} ${y})`} role="button" tabindex="0" aria-label={roomName(i)}>
+          <circle r="20" fill="transparent" />
+          <circle r="13" class="pin-disc" />
+          <text y="4" text-anchor="middle">{String(stops.indexOf(i)+1).padStart(2,'0')}</text>
+        </g>
+      ))}
+    </svg>
+    <div class="plan-stops">
+      {stops.map((i,k)=>(
+        <button type="button" data-area={i} data-room={rooms[i].key}>
+          <small>{String(k+1).padStart(2,'0')}</small>
+          <span><Editable field={`gallery.residence.${i}`} text={rooms[i].label} single /></span>
+          <span aria-hidden="true">↗</span>
+        </button>
+      ))}
+    </div>
+  </div>
+</dialog>
+<style>
+  #house-plan {
+    color:#efeeea; background:#121211fa; border:1px solid #ffffff40; width:min(820px,93vw);
+    padding:0 clamp(16px,3.5vw,40px) 24px; max-height:88svh; margin:auto; overscroll-behavior:contain; z-index:10;
+  }
+  #house-plan::backdrop {background:#09090877;backdrop-filter:blur(6px);}
+  #house-plan header { display:flex;align-items:center;justify-content:space-between;min-height:64px;border-bottom:1px solid #ffffff40; font:18px var(--font-reading); }
+  [data-close-plan] {text-align:center; font:27px var(--font-ui); height:44px; width:44px; margin-right:-10px;}
+  .plan-body {display:grid;grid-template-columns:1.75fr 1fr; gap:clamp(16px,3.3vw,60px);align-items:center; padding-top:12px;}
+  .plan-drawing {width:100%;color:#d5d2c6; touch-action:manipulation;}
+  [data-plan-pin] {cursor:pointer; fill:#f7f6ed; font:12px var(--font-sans-book);}
+  .pin-disc {stroke:#b4b3aa;stroke-width:1px; fill:#181816;}
+  [data-plan-pin]:is(:focus-visible,:hover,[aria-current="location"]) .pin-disc {fill:#efece1;}
+  [data-plan-pin]:is(:focus-visible,:hover,[aria-current="location"]) text {fill:#141413;}
+  .plan-level {font:21px var(--font-sans); letter-spacing:-.04em;}
+  .plan-stops button {display:grid; width:100%;grid-template-columns:27px minmax(0,1fr) 20px; min-height:clamp(32px,4.4svh,45px); border-bottom:1px solid #ffffff23; align-items:center; font:15px var(--font-reading); color:#c2c1bd;}
+  .plan-stops small {color:#999; font:12px var(--font-sans-book);}
+  .plan-stops button :last-child[aria-hidden] {font:16px var(--font-ui); text-align:center; opacity:.46;}
+  .plan-stops button:is([aria-current="location"],:hover) {color:white;border-color:#e7e6db;}
+  .plan-stops button[aria-current="location"] small {color:white;}
+  @media(max-width:670px){
+    .plan-body {grid-template-columns:1fr; gap:7px;}
+    .plan-drawing {max-height:clamp(140px,calc(88svh - 450px),33svh);}
+    .plan-stops {display:grid;grid-template-columns:1fr 1fr; column-gap:14px;}
+    .plan-stops button {min-height:39px;font-size:14px;grid-template-columns:22px minmax(0,1fr) 18px;}
+    #house-plan header {min-height:50px;}
+  }
+  :global(html[data-editing]) #house-plan {position:absolute;inset:0;max-height:96%;}
+  @media(max-width:670px) {
+    :global(html[data-editing]) .plan-drawing {
+      max-height:clamp(130px,calc(94svh - 450px - var(--edit-height,80px)),33svh);
+    }
+  }
+</style>

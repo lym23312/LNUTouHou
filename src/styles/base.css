@@ -1,0 +1,317 @@
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+html {
+  line-height: 1.15;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+body,
+p,
+table,
+blockquote,
+address,
+pre,
+iframe,
+form,
+figure,
+dl {
+  margin: 0;
+}
+main {
+  display: block;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: inherit;
+  margin: 0;
+}
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+dt {
+  font-weight: 700;
+}
+dd {
+  margin-left: 0;
+}
+address,
+small {
+  font-style: inherit;
+}
+small {
+  font-size: 80%;
+}
+a {
+  background-color: transparent;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+img,
+svg,
+video,
+canvas {
+  border-style: none;
+  vertical-align: bottom;
+}
+button,
+input,
+select,
+textarea {
+  -webkit-appearance: none;
+  appearance: none;
+  vertical-align: middle;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  outline: 0;
+  border-radius: 0;
+  text-align: inherit;
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+  text-transform: none;
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+[hidden] {
+  display: none;
+}
+
+@font-face {
+  font-family: 'LNU Reading';
+  src: url('@fontsource/noto-serif-sc/files/noto-serif-sc-chinese-simplified-400-normal.woff2') format('woff2'),
+       url('@fontsource/noto-serif-sc/files/noto-serif-sc-chinese-simplified-400-normal.woff') format('woff');
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'LNU Reading';
+  src: url('/fonts/LNU-Face-Signature.woff') format('woff');
+  unicode-range: U+2356;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LNU Reading';
+  src: url('/fonts/LNU-Face-Titles.woff') format('woff');
+  unicode-range: U+439D;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LNU Reading';
+  src: url('@fontsource/noto-serif-sc/files/noto-serif-sc-63-400-normal.woff2') format('woff2');
+  unicode-range: U+691B;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LNU Reading';
+  src: url('@fontsource/noto-serif-sc/files/noto-serif-sc-34-400-normal.woff2') format('woff2');
+  unicode-range: U+8E1F;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LNU Reading';
+  src: url('@fontsource/noto-serif-sc/files/noto-serif-sc-33-400-normal.woff2') format('woff2');
+  unicode-range: U+8E70;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter Tight Medium';
+  src: url('/fonts/inter-tight-latin-500.woff2') format('woff2');
+  font-display: swap;
+  size-adjust: 99%;
+}
+@font-face {
+  font-family: 'Inter Tight Regular';
+  src: url('/fonts/inter-tight-latin-400.woff2') format('woff2');
+  font-display: swap;
+  size-adjust: 99%;
+}
+@font-face {
+  font-family: 'Tenor Sans';
+  src: url('/fonts/tenor-sans-latin-400.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Noto Sans JP';
+  src: url('/fonts/noto-sans-jp-japanese-400.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Noto Sans JP';
+  src: url('/fonts/noto-sans-jp-latin-400.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --registration: #b8b8b8;
+  --color-black: #050505;
+  --color-white: #f0f0f0;
+  --color-gray: #a2a2a2;
+  --color-form-note: #7f7f7f;
+  --color-form-placeholder: #414141;
+  --color-form-error: #e05a5a;
+  --color-image-placeholder: #131313;
+
+  --font-cjk: 'Noto Sans SC Variable', 'Noto Sans JP', sans-serif;
+  --font-sans: 'Inter Tight Medium', var(--font-cjk);
+  --font-ui: var(--font-sans);
+  --font-sans-book: 'Inter Tight Regular', var(--font-cjk);
+  --font-display: 'Tenor Sans', var(--font-cjk);
+  --font-japanese: 'Noto Sans JP', 'Noto Sans SC Variable', sans-serif;
+  --font-reading: 'LNU Reading', 'Noto Serif JP', 'Noto Sans SC Variable', serif;
+  --font-mincho: 'Noto Serif JP', 'LNU Reading', 'Noto Sans SC Variable', serif;
+
+  --grid-col-repeat: 12;
+  --grid-col-gap: 24rem;
+  --grid-padding: 40rem;
+
+  --page-transition-duration: 0.4s;
+  --page-transition-easing: ease;
+  --menu-duration: 0.5s;
+  --menu-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  --hover-text-duration: 0.6s;
+  --hover-text-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  --hover-text-stagger: 15ms;
+}
+@media (max-width: 767px) {
+  :root {
+    --grid-col-repeat: 4;
+    --grid-col-gap: 20px;
+    --grid-padding: 24px;
+  }
+}
+
+html {
+  font-size: 0.0694444444vw;
+  height: 100svh;
+  background: var(--color-black);
+  overflow: clip;
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+@media (max-width: 767px) {
+  html {
+    font-size: 0.2666666667vw;
+  }
+}
+
+body {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100%;
+  background: var(--color-black);
+  font-size: 13rem;
+  font-family: var(--font-sans);
+  color: var(--color-white);
+  position: relative;
+  margin: auto;
+  font-feature-settings: 'palt' 1;
+  scrollbar-width: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-break: strict;
+  text-autospace: normal;
+  z-index: 0;
+}
+@media (max-width: 767px) {
+  body {
+    font-size: 13px;
+    overflow: clip;
+  }
+}
+body::-webkit-scrollbar {
+  display: none;
+}
+::selection {
+  background: var(--color-gray);
+  color: var(--color-black);
+}
+
+@media (min-width: 768px) {
+  .u-sp {
+    display: none;
+  }
+}
+.u-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(1px, 1px, 1px, 1px);
+  clip-path: inset(0px 0px 99.9% 99.9%);
+  border: 0;
+}
+.u-font-display {
+  font-family: var(--font-display);
+}
+
+.lenis {
+  width: 100%;
+  height: 100svh;
+  overflow: scroll;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+.lenis::-webkit-scrollbar {
+  display: none;
+}
+[data-transition='fade'] {
+  transition: opacity var(--page-transition-duration) var(--page-transition-easing);
+  will-change: opacity;
+}
+html.is-animating [data-transition='fade'] {
+  opacity: 0;
+}
+.c-feature-flight {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 90;
+}
+
+.l-grid {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--grid-col-repeat), 1fr);
+  column-gap: var(--grid-col-gap);
+  opacity: 0.05;
+  pointer-events: none;
+  padding-inline: var(--grid-padding);
+  z-index: -1;
+}
+.l-grid__column {
+  border-inline: 1px solid var(--color-white);
+}
+@media (max-width: 767px) {
+  .l-grid__column:nth-child(n + 5) {
+    display: none;
+  }
+}

@@ -1,0 +1,13 @@
+---
+import TextHover from './TextHover.astro';
+import Editable from './Editable.astro';
+import { site } from '../data/site';
+---
+<section class="c-contact">
+  <h2 class="c-contact__title">
+    <a href="/contact/"><TextHover field="contact.title" text="加入我们" /></a>
+  </h2>
+  <p class="c-contact__description">
+    <Editable field="contact.description" text={site.invite} />
+  </p>
+</section>

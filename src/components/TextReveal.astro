@@ -1,0 +1,40 @@
+---
+import Editable from './Editable.astro';
+import { fieldStyle } from '../data/edits';
+
+interface Props {
+  field: string;
+  text: string;
+  manual?: boolean;
+  phoneBreakBefore?: number;
+}
+const { field, manual = false, phoneBreakBefore } = Astro.props;
+const value = Astro.locals.edits.fields[field];
+const text = value?.text ?? Astro.props.text;
+
+const escape = (value: string) =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const words = text.split(' ');
+const total = words.reduce((sum, word) => sum + [...word].length, 0);
+let index = 0;
+const html = words
+  .map((word, w) => {
+    const chars = [...word]
+      .map((char) => {
+        const delay = total > 1 ? index / (total - 1) : 0;
+        index += 1;
+        return `<span class="char" style="--char-delay: ${delay.toFixed(3)}">${escape(char)}</span>`;
+      })
+      .join('');
+    const lead = w === 0 ? '' : w === phoneBreakBefore ? ' <br class="u-sp">' : ' ';
+    return `${lead}<span class="word">${chars}</span>`;
+  })
+  .join('');
+---
+{Astro.locals.editing ? <Editable field={field} text={text} single /> : (
+<span class="c-text-reveal" style={fieldStyle(value)} data-reveal={manual ? 'manual' : undefined}>
+  <span class="c-text-reveal__label">{text}</span>
+  <span class="c-text-reveal__chars" aria-hidden="true"><Fragment set:html={html} /></span>
+</span>
+)}

@@ -1,0 +1,97 @@
+---
+import { replacedOriginals } from '../../dev/collection.mjs';
+import { getCollection } from '../data/collection';
+import { exhibitionAreas } from '../scripts/webgl/museum-plan';
+
+const library = getCollection(Astro.locals.edits);
+const areaNames = exhibitionAreas.map(({label},i)=>Astro.locals.edits.fields['gallery.residence.'+i]?.text ?? label);
+---
+<script is:inline type="application/json" id="collection-library" set:html={JSON.stringify(library).replaceAll('<','\\u003c')} />
+<div id="collection-actions" hidden>
+  <button type="button" data-exhibition-open>选画布展</button>
+  <button type="button" data-art-add>新增画作</button>
+  <button type="button" data-art-edit>编辑资料</button>
+  <button type="button" data-edit-picture="85" class="edit-memo">更换便签</button>
+</div>
+<dialog id="exhibition-editor" aria-labelledby="exhibition-heading" data-lenis-prevent>
+  <form>
+    <header>
+      <h2 id="exhibition-heading">选画布展</h2>
+      <button type="button" data-exhibition-close aria-label="关闭选画布展">×</button>
+    </header>
+    <div class="exhibition-layout">
+      <div class="exhibition-positions">
+        {exhibitionAreas.map((area,i) => (
+          <section>
+            <h3 data-mirror={`gallery.residence.${i}`}>{areaNames[i]}</h3>
+            {area.slots.map(n => (
+              <button type="button" data-position={n} data-area={areaNames[i]}>
+                <span>{String(n).padStart(2,'0')}</span>
+                <img alt="" />
+                <span></span>
+              </button>
+            ))}
+          </section>
+        ))}
+      </div>
+      <div class="exhibition-shelf">
+        <div class="exhibition-filter">
+          <label>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
+            </svg>
+            <input type="search" aria-label="搜索馆藏" placeholder="画题、画师、标签或 PID" autocomplete="off" />
+          </label>
+          <select aria-label="馆藏来源">
+            <option value="">全部馆藏</option>
+            <option value="local">本机上传</option>
+            <option value="pixiv">Pixiv</option>
+          </select>
+          <output></output>
+        </div>
+        <div class="exhibition-grid" aria-label="馆藏作品">
+          <p hidden>没有匹配的作品</p>
+        </div>
+      </div>
+    </div>
+    <footer>
+      <p role="status"></p>
+      <button type="button" data-exhibition-reset>撤销本次调整</button>
+      <button type="submit" disabled>保存布展</button>
+    </footer>
+  </form>
+</dialog>
+<dialog id="collection-editor" aria-labelledby="collection-heading" data-lenis-prevent data-originals={JSON.stringify(replacedOriginals())}>
+  <form autocomplete="off">
+    <header>
+      <h2 id="collection-heading">新增画作</h2>
+      <button type="button" data-sync-pixiv>同步 Pixiv</button>
+      <button type="button" aria-label="关闭画作编辑" data-art-close>×</button>
+    </header>
+    <p class="collection-sync" role="status" hidden></p>
+    <div class="collection-layout">
+      <button class="collection-file" type="button">
+        <img alt="画作预览" hidden />
+        <span>本机上传</span>
+      </button>
+      <input id="collection-file" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/avif" hidden />
+      <div class="collection-fields">
+        <div class="collection-lookup">
+          <label>
+            从馆藏选择
+            <input type="search" id="collection-query" placeholder="画师、标题、标签或 Pixiv 链接 / ID" />
+          </label>
+          <div class="collection-results" hidden></div>
+        </div>
+        <label>作品名<input name="title" type="text" required /></label>
+        <label>画师<input name="artist" type="text" required /></label>
+        <label>原作链接<input name="url" type="text" inputmode="url" placeholder="可选" /></label>
+        <label>标签<textarea name="tags" rows="3" placeholder="用逗号或换行分隔"></textarea></label>
+      </div>
+    </div>
+    <footer>
+      <p role="status"></p>
+      <button type="submit">添加画作</button>
+    </footer>
+  </form>
+</dialog>

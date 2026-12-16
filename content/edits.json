@@ -1,0 +1,14 @@
+{
+  "fields": {
+    "about.introduction.description": {
+      "font": "serif"
+    },
+    "about.profile.name.value": {
+      "text": "LNU 东方社"
+    },
+    "contact.title": {
+      "font": "mincho"
+    }
+  },
+  "pictures": {}
+}

@@ -1,0 +1,107 @@
+.p-about-philosophy__principles[data-sculptures] {
+  margin-top: clamp(80px, 13svh, 180px);
+  grid-template-rows: none;
+  row-gap: clamp(52px, 10svh, 140px);
+}
+.p-about-philosophy__principles[data-sculptures] .p-about-philosophy__images,
+.p-about-philosophy__principles[data-sculptures] .p-about-philosophy__principle-media {
+  display: none;
+}
+.p-about-philosophy__principles[data-sculptures] .p-about-philosophy__principle {
+  display: grid;
+  scroll-margin-top: max(80px,9svh);
+  width: 100%;
+  grid-template-columns: 42fr 58fr;
+  grid-template-rows: 1fr auto 1fr;
+  gap: 0 clamp(24px, 3vw, 60px);
+  align-items: center;
+}
+.p-about-philosophy__principles[data-sculptures] .p-about-philosophy__principle:nth-of-type(even) {
+  grid-template-columns: 58fr 42fr;
+}
+[data-sculptures] .p-about-philosophy__principle {
+  font-family: var(--font-ui);
+}
+[data-sculptures] :is(.p-about-philosophy__heading, .p-about-philosophy__description) {
+  width: min(100%, 24em);
+  margin-inline: auto;
+  grid-column: 1;
+  font-size: clamp(15px, 1.15vw, 19px);
+}
+[data-sculptures] .p-about-philosophy__principle:nth-of-type(even)
+:is(.p-about-philosophy__heading, .p-about-philosophy__description) {
+  grid-column: 2;
+}
+[data-sculptures] .p-about-philosophy__heading {
+  grid-row: 1;
+  align-self: end;
+  padding-block: 32px clamp(20px, 3.5vh, 44px);
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 18px;
+}
+[data-sculptures] .p-about-philosophy__description { grid-row: 2; }
+[data-sculptures] .p-about-philosophy__english {
+  font: 700 clamp(70px, min(10vw, 17svh), 186px)/.84 'Arimo', var(--font-ui);
+  color: #aaa;
+  letter-spacing: -.085em;
+  margin-left: -.055em;
+}
+[data-sculptures] .p-about-philosophy__japanese {
+  font: 600 clamp(24px, 2.6vw, 46px)/1.25 var(--font-ui);
+  letter-spacing: -.026em;
+}
+[data-sculptures] .p-about-philosophy__japanese::after { display: none; }
+.principle-art {
+  position: relative;
+  grid-area: 1 / 2 / 4;
+  justify-self: center;
+  width: min(100%, 82svh, 960px);
+  aspect-ratio: 1;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.p-about-philosophy__principle:nth-of-type(even) .principle-art { grid-column: 1; }
+.principle-art:active { cursor: grabbing; }
+.p-about-philosophy__principle:last-of-type .principle-art[aria-pressed="true"] { cursor: pointer; }
+.about-colophon {
+  display: grid;
+  justify-items: center;
+  width: min(100%, 55vw, 700px);
+  justify-self: center;
+}
+.about-colophon:empty { display:none; }
+.about-colophon .principle-art {
+  grid-area: 1 / 1;
+  aspect-ratio: 2;
+  cursor: pointer;
+}
+.p-about-philosophy:has([data-sculptures]) + .p-about-why-web {
+  padding-top: clamp(80px,13svh,180px);
+}
+.principle-art:focus-visible { outline-color: #888; }
+.p-about-philosophy__webgl[data-sculptures] {
+  display: block;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 1;
+}
+@media (max-width: 767px) {
+  .p-about-philosophy__principles[data-sculptures] .p-about-philosophy__principle {
+    display: flex;
+    flex-direction: column;
+  }
+  [data-sculptures] .p-about-philosophy__heading {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 0 0 14px;
+    gap: 18px;
+  }
+  [data-sculptures] .p-about-philosophy__english { font-size: clamp(50px, 14vw, 84px); }
+  [data-sculptures] .p-about-philosophy__japanese { font-size: clamp(21px, 6vw, 28px); }
+  .principle-art { width: min(100%, 76svh); margin-top: 10px; flex-shrink: 0; }
+  .about-colophon { width:100%; }
+}

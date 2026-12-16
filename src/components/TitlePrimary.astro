@@ -1,0 +1,19 @@
+---
+import Editable from './Editable.astro';
+
+interface Props {
+  field: string;
+  text: string;
+  as?: 'h2' | 'h3';
+}
+const { text, as: Tag = 'h2' } = Astro.props;
+---
+<Tag class="c-title-primary u-font-display">
+  <span class="c-title-primary__dots" aria-hidden="true">
+    <span class="c-title-primary__dot"></span>
+    <span class="c-title-primary__dot"></span>
+    <span class="c-title-primary__dot"></span>
+    <span class="c-title-primary__dot"></span>
+  </span>
+  <Editable class="c-title-primary__text" field={Astro.props.field} text={text} single />
+</Tag>

@@ -1,0 +1,36 @@
+---
+import Editable from './Editable.astro';
+import essays from '../data/essays.json';
+
+interface Props {
+  current?: string;
+}
+const { current } = Astro.props;
+const contents = essays.map(({ section, title, slug }, i) => ({
+  section, title, slug, number: String(i + 1).padStart(2, '0'),
+}));
+const groups = [...new Set(contents.map(essay => essay.section))];
+---
+<nav class="book-contents" aria-label="全书目录">
+  <h2><Editable field="book.contents" text="目录" single /></h2>
+  {groups.map((section, index) => (
+    <section class="book-section">
+      <h3>
+        <span class="book-volume"><Editable field={`book.section.${index + 1}.number`} text={String(index + 1).padStart(2, '0')} single /></span>
+        <Editable field={`book.section.${index + 1}.title`} text={section} single />
+      </h3>
+      <ol>
+        {contents.filter(essay => essay.section === section).map(essay => (
+          <li>
+            <a href={`/book/${essay.slug}/`} data-essay={essay.slug} aria-current={essay.slug === current ? 'page' : undefined}>
+              <span class="book-entry-title">
+                <Editable field={`book.${essay.slug}.title`} text={essay.title} single />
+              </span>
+              <span class="book-entry-number"><Editable field={`book.${essay.slug}.number`} text={essay.number} single /></span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
+</nav>
