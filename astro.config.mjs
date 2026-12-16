@@ -4,6 +4,7 @@ import { webfonts } from './scripts/webfonts.mjs';
 import { exhibitionAssets } from './scripts/exhibition-assets.mjs';
 
 export default defineConfig({
+  site: 'https://lnutouhou.fun',
   output: 'static',
   trailingSlash: 'always',
   build: {
