@@ -32,7 +32,7 @@ export const pictures = {
   work18: slot(6, '展览入口 6', ...THUMB),
   work19: slot(7, '展览入口 7', ...THUMB),
   work20: slot(8, '展览入口 8', ...THUMB),
-  work22: slot(9, '小游戏封面预留位', ...THUMB),
+  work22: slot(9, '小游戏封面', ...THUMB, { src: '/images/preview/game.svg' }),
   work23: slot(10, '书架入口封面', ...THUMB),
 
   gallery01a: slot(11, 'Work 01 hover slideshow 1', ...THUMB),
