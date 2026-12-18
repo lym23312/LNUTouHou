@@ -74,7 +74,7 @@ const section = fields[sectionField]?.text ?? essay.section;
         </div>
         <ChapterArt slug={essay.slug} />
       </header>
-      <div class:list={['book-prose', { 'book-poem': isPoem }]}>
+      <div class:list={['book-prose', { 'book-poem': isPoem, 'book-letter': essay.letter }]}>
         {essay.paragraphs.map((text, i) => {
           const heading = text.startsWith('## ');
           const Tag = heading ? 'h2' : 'p';

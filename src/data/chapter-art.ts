@@ -5,7 +5,7 @@ const subjects = {
   feather: ['wind', 'earth', 'tired-bird', 'hatching', 'icarus', 'wind-notes-0', 'wind-notes-4', 'wind-notes-5', 'autumn-day'],
   crane: ['paper-crane'],
   bamboo: ['bamboo-blossom'],
-  lake: ['illusion', 'beginning', 'ending'],
+  lake: ['summer-ice', 'illusion', 'beginning', 'ending'],
   sea: ['seashell', 'dream', 'ebb-tide', 'on-the-road', 'sketch-1'],
   city: ['encounter', 'what-for', 'love', 'dr-latency', 'flight', 'as-usual', 'present-world', 'reunion'],
 };

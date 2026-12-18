@@ -298,6 +298,8 @@ body:has(.book-reader:not([data-night])):not(:has(.l-menu[data-open])) .l-header
 }
 .book-prose p { white-space: pre-line; text-indent: 2em; }
 .book-prose p + p { margin-top: .34em; }
+.book-letter p:first-child { text-indent: 0; text-align: right; margin-bottom: 1.7em; }
+.book-letter p:nth-child(2) { text-indent: 0; text-align: left; }
 .book-prose p.book-stanza { text-indent: 0; text-align: left; margin-block: 1.4em; }
 .book-poem { text-wrap: pretty; font-feature-settings: 'palt' 1; }
 .book-prose p.book-signature { text-align: right; margin-top: 2.4em; }
