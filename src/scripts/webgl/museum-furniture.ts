@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { upper } from './museum-plan';
+import { createSynthesizer } from './aya-synth';
 
 type XYZ = [number, number, number];
 const { PI, sin, cos, abs, hypot, pow } = Math;
@@ -55,7 +56,7 @@ function texture(size:number, pixel:(u:number,v:number)=>number, alpha=false) {
   return map;
 }
 
-export function furnish(scene:T.Scene):void {
+export function furnish(scene:T.Scene) {
   let seed=53071;
   const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const grain=texture(256,(u,v)=>{
@@ -533,6 +534,7 @@ export function furnish(scene:T.Scene):void {
   });
   flush('二楼阅读角');
 
+  const synth=createSynthesizer();
   at(-3.725,0,7.64,PI,()=>{
     cast(0,0,0,2.334,.579);
     box(0,.462,-.2,2.254,.755,.063,dark);
@@ -575,6 +577,11 @@ export function furnish(scene:T.Scene):void {
       });
     });
     for(let j=0;j<5;j++)book(-.748,.846+j*.044,.001,-.04+j*.029,bindings[j],.369,.044,.328);
+    synth.instrument.position.set(.81,.846,.018);
+    synth.instrument.rotation.y=-.052;
+    synth.instrument.applyMatrix4(basis);
+    scene.add(synth.instrument);
+    cast(.81,.846,.018,.432,.36);
   });
   flush('唱片架');
 
@@ -710,4 +717,5 @@ export function furnish(scene:T.Scene):void {
   const shelfLight=new T.PointLight(0xffcb86,.21,1.36,2);
   shelfLight.position.set(5.583,.38,-2.118);
   scene.add(shelfLight);
+  return synth;
 }

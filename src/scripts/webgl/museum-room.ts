@@ -137,7 +137,7 @@ export async function buildMuseum(scene:T.Scene, previews:HTMLImageElement[], ca
   scene.add(sun, sun.target, eveningSky(assets.sky));
   const {plasterWall:wall,surfaces,bell} = architecture(scene,assets);
   await nextFrame(signal);
-  furnish(scene);
+  const synth=furnish(scene);
   const simmer=kitchen(scene);
   privateRooms(scene);
   await nextFrame(signal);
@@ -327,13 +327,14 @@ export async function buildMuseum(scene:T.Scene, previews:HTMLImageElement[], ca
   const dust=motes(sun);
   scene.add(dust);
   function update(time:number){
+    synth.time.value=time;
     landscapeMotion?.(time);
     simmer(time);
     springMotion?.(time);
     bell.rotation.z=.075*Math.sin(2.7*time)+.051*Math.sin(time*4.1);
     bell.rotation.y=.52*Math.sin(.91*time);
   }
-  return {frames, textures, plaques, surfaces, papers, memo, stations, floor, dust, sun, exterior:update,
+  return {frames, textures, plaques, surfaces, papers, memo, stations, floor, dust, sun, synth, exterior:update,
     surroundings, refineLighting,
     disposeEnvironment:()=>environment.dispose()};
 }
