@@ -30,6 +30,10 @@ export const hdcLinks = [
 export const artistLink = { href: artistProfile.url, label: `${artistProfile.name} · Pixiv` };
 export const dispatchLinks = [...hdcLinks, artistLink];
 
+export const friendLinks = [
+  { id: 'sau', label: '沈航幻想乡', href: 'https://gensokyo.sau.fan/' },
+];
+
 export const archiveLinks = [
   { href: '/works/', label: '画展目录' },
   { href: '/service/', label: '书摘' },

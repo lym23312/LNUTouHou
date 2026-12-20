@@ -5,7 +5,7 @@ import Picture from '../components/Picture.astro';
 import TextHover from '../components/TextHover.astro';
 import TextReveal from '../components/TextReveal.astro';
 import { arrowSrc } from '../data/icons';
-import { dispatchLinks, site } from '../data/site';
+import { dispatchLinks, friendLinks, site } from '../data/site';
 
 const { editing, edits: { fields } } = Astro.locals;
 const Control = editing ? 'div' : 'button';
@@ -47,6 +47,30 @@ const welcome = '欢迎你的到来';
         <span data-copy-failure hidden={!editing}><Editable field="contact.copyFailed" text="请手动复制选中的群号" single /></span>
       </p>
     </div>
+
+    <nav class="p-join__friends" aria-labelledby="friend-heading">
+      <span id="friend-heading"><Editable field="contact.friends" text="友站" single /></span>
+      <span class="friend-rule" aria-hidden="true"></span>
+      <div class="friend-list">
+        {friendLinks.map(friend => (
+          <a class="friend-link" href={friend.href} target="_blank" rel="noopener noreferrer">
+            <svg class="friend-mark" viewBox="-24 -24 48 48" aria-hidden="true">
+              <defs>
+                <pattern id={`ink-${friend.id}`} width="3" height="3" patternUnits="userSpaceOnUse">
+                  <circle cx="1.5" cy="1.5" r="1.25" fill="currentColor" />
+                </pattern>
+              </defs>
+              <circle r="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-dasharray=".15 2.85" />
+              <path fill={`url(#ink-${friend.id})`} fill-rule="evenodd"
+                d="M0-20a20 20 0 0 0 0 40 10 10 0 0 0 0-20 10 10 0 0 1 0-20Z M0 6a4 4 0 1 0 0 8 4 4 0 1 0 0-8Z" />
+              <circle cy="-10" r="3.7" fill="currentColor" />
+            </svg>
+            <TextHover field={`links.friends.${friend.id}`} text={friend.label} />
+            <img class="c-external-arrow" src={arrowSrc} alt="" width="15" height="5" />
+          </a>
+        ))}
+      </div>
+    </nav>
 
     <nav class="p-join__links" aria-label="返回首页与联系社团、画师">
       <a class="p-join__home" href="/">
