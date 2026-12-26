@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { createFrameLimiter } from './frame-limiter';
 import { buildMuseum, nextFrame, refreshPlaque } from './museum-room';
 import { landscapeFar, lightAssets } from './museum-light';
 import { height, upper } from './museum-plan';
@@ -430,6 +431,7 @@ export async function enterMuseum({room, stage, index, original, show, inspect, 
     visiblePainting=away ? -1 : nearest;
   }
 
+  const shouldRender = createFrameLimiter();
   function draw(now:number) {
     raf=requestAnimationFrame(draw);
     if(document.hidden || busy() || !focused || gl.isContextLost()) {
@@ -439,6 +441,7 @@ export async function enterMuseum({room, stage, index, original, show, inspect, 
     }
     const active = route || down || keys.size || velocity.lengthSq()>.002 || desired.lengthSq();
     if(!active && now-last<1000/(reduced?10:30))return;
+    if(!shouldRender(now))return;
     const dt=min(.25,(now-last)*.001);
     last=now;
     if(!reduced)elapsed+=dt;

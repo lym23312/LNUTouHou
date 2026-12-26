@@ -18,6 +18,7 @@ import { newspaper, headline, masthead } from './dots/newspaper';
 import type { Grain } from './dots/grain';
 import { matchDots, sampleDots } from '../dot-shapes';
 import { afterCanvasFonts, canvasSans } from '../canvas-fonts';
+import { createFrameLimiter } from './frame-limiter';
 
 interface Identity {text: string; style?: string}
 function readIdentities(column: HTMLElement) {
@@ -399,8 +400,13 @@ export function startAboutPrinciples() {
       labels[index].focus({preventScroll:true});
     },{signal});
   }
+  const shouldRender = createFrameLimiter();
   function draw(now: number) {
     request = 0;
+    if (!shouldRender(now)) {
+      schedule();
+      return;
+    }
     const still = motion.matches;
     const dt = Math.min(.06, (now - last) / 1000);
     last = now;

@@ -13,6 +13,7 @@ import {
 import type Swup from 'swup';
 import type { Visit } from 'swup';
 import { gsap } from './gsap';
+import { createFrameLimiter } from './webgl/frame-limiter';
 import { textureFromPicture } from './webgl/picture-texture';
 
 const FLIGHT = { duration: 1.4, ease: 'power3.inOut', arc: 0.4 };
@@ -145,7 +146,10 @@ const createFlight = (image: HTMLImageElement, texture: Texture) => {
   };
   place(current);
 
-  const draw = () => renderer.render(scene, camera);
+  const shouldRender = createFrameLimiter();
+  const draw = (time: number) => {
+    if (shouldRender(time * 1000)) renderer.render(scene, camera);
+  };
   gsap.ticker.add(draw);
 
   return {

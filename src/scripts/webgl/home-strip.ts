@@ -12,6 +12,7 @@ import {
 } from 'three';
 import { gsap } from '../gsap';
 import { pictureNumber, pictureSrc, type PictureKey } from '../../data/pictures';
+import { createFrameLimiter } from './frame-limiter';
 import { textureAspect, textureFromPicture } from './picture-texture';
 
 interface Slide {
@@ -536,9 +537,11 @@ export function startHomeStrip(options: IntroOptions = {}) {
     const z = shared.uDepth.value * (-(shared.uBaseBend.value + Math.abs(bend)) * side * side + bend * side * .5);
     return stage.camera.position.z / (stage.camera.position.z - z);
   };
+  const shouldRender = createFrameLimiter();
   let request = 0;
   function draw(now:number) {
     request = requestAnimationFrame(draw);
+    if (!shouldRender(now)) return;
     const dt = Math.min(.06,(now-previous)/1000);
     previous = now;
     if (!showing && !textures[selected]) {

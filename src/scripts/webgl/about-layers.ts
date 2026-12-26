@@ -15,6 +15,7 @@ import {
 } from 'three';
 import { gsap } from '../gsap';
 import { isPhoneLayout } from '../env';
+import { createFrameLimiter } from './frame-limiter';
 import { textureAspect, textureFromPicture } from './picture-texture';
 
 const CAMERA_DISTANCE = 10;
@@ -301,7 +302,14 @@ export const startAboutLayers = async () => {
   bindControls(container, stack);
   container.setAttribute('data-webgl', 'on');
 
-  const tick = (_time: number, deltaMs: number) => stack.update(deltaMs / 1000);
+  const shouldRender = createFrameLimiter();
+  let elapsedMs = 0;
+  const tick = (time: number, deltaMs: number) => {
+    elapsedMs += deltaMs;
+    if (!shouldRender(time * 1000)) return;
+    stack.update(elapsedMs / 1000);
+    elapsedMs = 0;
+  };
   const observer = new IntersectionObserver(([entry]) => {
     if (entry.isIntersecting) gsap.ticker.add(tick);
     else gsap.ticker.remove(tick);

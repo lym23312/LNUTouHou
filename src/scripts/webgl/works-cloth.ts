@@ -11,6 +11,7 @@ import {
 } from 'three';
 import { gsap } from '../gsap';
 import { remPx } from '../env';
+import { createFrameLimiter } from './frame-limiter';
 import { textureAspect, textureFromPicture } from './picture-texture';
 
 const PLANE = { width: 360, segments: 32 };
@@ -183,11 +184,12 @@ export const startWorksCloth = () => {
     });
   };
 
+  const shouldRender = createFrameLimiter();
   const tick = (time: number) => {
     lead.x += (pointer.x - lead.x) * POINTER_EASE;
     lead.y += (pointer.y - lead.y) * POINTER_EASE;
     followLead();
-    if (uniforms.uAlpha.value === 0) return;
+    if (uniforms.uAlpha.value === 0 || !shouldRender(time * 1000)) return;
     const drag = dragVector();
     const entering = 1 - uniforms.uReveal.value;
     const pushBack = ENTER.depth * entering;
